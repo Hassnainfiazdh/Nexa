@@ -17,7 +17,13 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
       - run: chmod +x gradlew
       - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
+      - name: Show only the errors
+        if: failure()
+        run: |
+          grep -E "^e: |What went wrong|Execution failed|error:" -A3 build.log | head -60
       - uses: actions/upload-artifact@v4
         with:
           name: LastWave-Neumorphic-APK
