@@ -1,0 +1,93 @@
+package com.lastwave.app.ui.neumorphic
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.playback.PlaybackChromeState
+import com.lastwave.app.playback.PlaybackProgressState
+import com.lastwave.app.ui.common.ArtworkImage
+import kotlinx.coroutines.flow.StateFlow
+
+/** Neumorphic mini-player pill shown above the bottom navigation. */
+@Composable
+fun NeuMiniPlayer(
+    state: PlaybackChromeState,
+    progressState: StateFlow<PlaybackProgressState>,
+    onExpand: () -> Unit,
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+    bottomPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val track = state.current ?: return
+    val progress by progressState.collectAsStateWithLifecycle()
+    val frac = if (progress.durationMs > 0) (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f) else 0f
+    val pill = RoundedCornerShape(28.dp)
+
+    Box(modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = bottomPadding)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .neuRaised(pill, elevation = 8.dp)
+                .clip(pill)
+                .clickable(onClick = onExpand),
+        ) {
+            Row(
+                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(46.dp).clip(CircleShape)) {
+                    ArtworkImage(
+                        name = track.title, artist = track.artist, embeddedUrl = track.artworkUrl,
+                        fallbackIcon = Icons.Filled.MusicNote, modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(track.title, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                        color = NeuColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.artist, fontSize = 11.sp, color = NeuColors.TextSecondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(
+                    Modifier.size(42.dp).neuRaised(CircleShape, 6.dp, NeuColors.Accent)
+                        .clip(CircleShape).background(NeuColors.Accent).clickable(onClick = onToggle),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null,
+                        tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    Modifier.size(38.dp).neuRaised(CircleShape, 5.dp).clip(CircleShape).clickable(onClick = onNext),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.SkipNext, null, tint = NeuColors.TextSecondary, modifier = Modifier.size(20.dp))
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(3.dp).background(NeuColors.AccentSoft)) {
+                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(NeuColors.Accent))
+            }
+        }
+    }
+}

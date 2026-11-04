@@ -965,21 +965,17 @@ fun PlayerHost(
                 content()
             }
             if (miniPlayerVisible) {
-                MiniPlayer(
+                com.lastwave.app.ui.neumorphic.NeuMiniPlayer(
                     state = state,
                     progressState = viewModel.progressState,
                     onExpand = { expanded = true },
                     onToggle = viewModel.player::togglePlayPause,
-                    onPrevious = viewModel.player::previous,
                     onNext = viewModel.player::next,
-                    onClose = viewModel.player::stopAndClear,
                     bottomPadding = if (hasBottomNavigation) {
                         if (LocalMd3NavBar.current) 84.dp else 80.dp
                     } else {
                         14.dp
                     },
-                    edgeToEdge = !hasBottomNavigation,
-                    backdrop = if (miniGlass) miniBackdrop else null,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }

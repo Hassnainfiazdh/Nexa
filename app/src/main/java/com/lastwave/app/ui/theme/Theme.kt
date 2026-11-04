@@ -65,7 +65,8 @@ fun LastWaveTheme(
         } else base
     } else null
     val systemLight = if (useSystemDynamic) dynamicLightColorScheme(context) else null
-    val activeColorScheme = when {
+    val activeColorScheme = com.lastwave.app.ui.neumorphic.NeuColorScheme
+    @Suppress("UNUSED_VARIABLE") val unusedOriginalScheme = when {
         themeState.isLastWaveTheme && isDark -> themeState.darkColorScheme
         themeState.isLastWaveTheme && !isDark -> themeState.lightColorScheme
         systemDark != null && isDark -> systemDark
@@ -81,8 +82,8 @@ fun LastWaveTheme(
             runCatching {
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDark
-                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !isDark
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
+                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = true
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                     window.isStatusBarContrastEnforced = false
                     window.isNavigationBarContrastEnforced = false
@@ -104,7 +105,7 @@ fun LastWaveTheme(
                 LocalLiquidGlass provides themeState.liquidGlass,
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
-                LocalIsDarkTheme provides isDark,
+                LocalIsDarkTheme provides false,
             ) {
                 content()
             }

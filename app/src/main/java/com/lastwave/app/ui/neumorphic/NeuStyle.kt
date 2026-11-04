@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Colour tokens taken from the reference screenshot (soft periwinkle neumorphism). */
 object NeuColors {
     val BgTop = Color(0xFFD3E2F8)
     val BgBottom = Color(0xFFE4ECFA)
@@ -42,7 +41,6 @@ private fun Outline.toComposePath(): Path = Path().apply {
     }
 }
 
-/** Raised neumorphic surface: white glow top-left, soft blue-grey shadow bottom-right. */
 fun Modifier.neuRaised(
     shape: Shape,
     elevation: Dp = 10.dp,
@@ -70,10 +68,35 @@ fun Modifier.neuRaised(
     drawOutline(outline, fill)
 }
 
-/** Subtle "pressed in" tile used for the active row in the track list. */
 fun Modifier.neuInset(shape: Shape): Modifier = this
     .clip(shape)
     .background(
         Brush.horizontalGradient(listOf(Color(0xFFD5DEF5), Color(0xFFE6ECFA))),
         shape,
     )
+
+/** App-wide Material colour scheme so every screen picks up the periwinkle palette. */
+val NeuColorScheme = androidx.compose.material3.lightColorScheme(
+    primary = NeuColors.Accent,
+    onPrimary = Color.White,
+    primaryContainer = NeuColors.AccentSoft,
+    onPrimaryContainer = NeuColors.TextPrimary,
+    secondary = NeuColors.TextSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD9E3F8),
+    onSecondaryContainer = NeuColors.TextPrimary,
+    tertiary = Color(0xFF8A7CF6),
+    background = Color(0xFFDCE7FA),
+    onBackground = NeuColors.TextPrimary,
+    surface = NeuColors.Surface,
+    onSurface = NeuColors.TextPrimary,
+    surfaceVariant = Color(0xFFD9E3F8),
+    onSurfaceVariant = NeuColors.TextSecondary,
+    surfaceContainerLowest = Color(0xFFEFF4FD),
+    surfaceContainerLow = Color(0xFFE9F0FC),
+    surfaceContainer = NeuColors.Surface,
+    surfaceContainerHigh = Color(0xFFDDE6F8),
+    surfaceContainerHighest = Color(0xFFD5E0F6),
+    outline = NeuColors.TextSecondary,
+    outlineVariant = Color(0xFFC3D0EA),
+)
