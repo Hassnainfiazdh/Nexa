@@ -1,21 +1,22 @@
 package com.lastwave.app.ui.neumorphic
 
 import android.graphics.BlurMaskFilter
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
 
 /** Colour tokens taken from the reference screenshot (soft periwinkle neumorphism). */
 object NeuColors {
@@ -33,38 +34,41 @@ object NeuColors {
 val NeuBackground: Brush
     get() = Brush.verticalGradient(listOf(NeuColors.BgTop, NeuColors.BgBottom))
 
-/**
- * Raised neumorphic surface: white glow top-left, soft blue-grey shadow bottom-right.
- */
+private fun Outline.toComposePath(): Path = Path().apply {
+    when (val o = this@toComposePath) {
+        is Outline.Rectangle -> addRect(o.rect)
+        is Outline.Rounded -> addRoundRect(o.roundRect)
+        is Outline.Generic -> addPath(o.path)
+    }
+}
+
+/** Raised neumorphic surface: white glow top-left, soft blue-grey shadow bottom-right. */
 fun Modifier.neuRaised(
     shape: Shape,
     elevation: Dp = 10.dp,
     fill: Color = NeuColors.Surface,
-): Modifier = this
-    .drawBehind {
-        val e = elevation.toPx()
-        val outline = shape.createOutline(size, layoutDirection, this)
-        drawIntoCanvas { canvas ->
-            val paint = android.graphics.Paint().apply {
-                isAntiAlias = true
-                color = fill.toArgb()
-                maskFilter = BlurMaskFilter(e, BlurMaskFilter.Blur.NORMAL)
-            }
-            val path = androidx.compose.ui.graphics.Path().apply { addOutline(outline) }
-            val native = path.asAndroidPath()
-            canvas.nativeCanvas.save()
-            canvas.nativeCanvas.translate(e * 0.7f, e * 0.7f)
-            paint.color = NeuColors.Shade.toArgb()
-            canvas.nativeCanvas.drawPath(native, paint)
-            canvas.nativeCanvas.restore()
-            canvas.nativeCanvas.save()
-            canvas.nativeCanvas.translate(-e * 0.7f, -e * 0.7f)
-            paint.color = NeuColors.Highlight.toArgb()
-            canvas.nativeCanvas.drawPath(native, paint)
-            canvas.nativeCanvas.restore()
+): Modifier = this.drawBehind {
+    val e = elevation.toPx()
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val native = outline.toComposePath().asAndroidPath()
+    drawIntoCanvas { canvas ->
+        val paint = android.graphics.Paint().apply {
+            isAntiAlias = true
+            maskFilter = BlurMaskFilter(e, BlurMaskFilter.Blur.NORMAL)
         }
-        drawOutline(outline, fill)
+        canvas.nativeCanvas.save()
+        canvas.nativeCanvas.translate(e * 0.7f, e * 0.7f)
+        paint.color = NeuColors.Shade.toArgb()
+        canvas.nativeCanvas.drawPath(native, paint)
+        canvas.nativeCanvas.restore()
+        canvas.nativeCanvas.save()
+        canvas.nativeCanvas.translate(-e * 0.7f, -e * 0.7f)
+        paint.color = NeuColors.Highlight.toArgb()
+        canvas.nativeCanvas.drawPath(native, paint)
+        canvas.nativeCanvas.restore()
     }
+    drawOutline(outline, fill)
+}
 
 /** Subtle "pressed in" tile used for the active row in the track list. */
 fun Modifier.neuInset(shape: Shape): Modifier = this
