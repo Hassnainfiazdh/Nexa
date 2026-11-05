@@ -61,8 +61,11 @@ fun NeuNowPlaying(
     isLiked: Boolean,
     onToggleLiked: () -> Unit,
     onCollapse: () -> Unit,
+    lyricsState: com.lastwave.app.ui.player.LyricsUiState = com.lastwave.app.ui.player.LyricsUiState.Idle,
+    onRetryLyrics: () -> Unit = {},
 ) {
     var showList by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxSize()
@@ -71,13 +74,13 @@ fun NeuNowPlaying(
             .navigationBarsPadding()
             .padding(horizontal = 22.dp, vertical = 12.dp),
     ) {
-        AnimatedContent(
+        if (showLyrics) NeuLyricsView(state, progressState, player, lyricsState, onRetryLyrics, onBack = { showLyrics = false }) else AnimatedContent(
             targetState = showList,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "neu-view",
         ) { list ->
             if (!list) {
-                PlayingNowView(state, progressState, player, onBack = onCollapse, onMenu = { showList = true })
+                PlayingNowView(state, progressState, player, onBack = onCollapse, onMenu = { showList = true }, isLiked = isLiked, onToggleLiked = onToggleLiked, onLyrics = { showLyrics = true })
             } else {
                 TrackListView(state, player, isLiked, onToggleLiked, onBack = { showList = false })
             }
@@ -130,12 +133,15 @@ private fun PlayingNowView(
     player: MusicPlayer,
     onBack: () -> Unit,
     onMenu: () -> Unit,
+    isLiked: Boolean,
+    onToggleLiked: () -> Unit,
+    onLyrics: () -> Unit,
 ) {
     val track = state.current
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopBar("PLAYING NOW", onBack, onMenu)
         Spacer(Modifier.weight(0.6f))
-        Artwork(track, size = 270.dp)
+        Artwork(track, size = 220.dp)
         Spacer(Modifier.height(30.dp))
         Text(
             track?.title ?: "Nothing playing",
@@ -151,6 +157,10 @@ private fun PlayingNowView(
         )
         Spacer(Modifier.height(28.dp))
         NeuSeekBar(progressState, onSeek = { player.seekTo(it) })
+        Spacer(Modifier.height(18.dp))
+        NeuActionRow(state, player, isLiked, onToggleLiked, onBack)
+        Spacer(Modifier.height(12.dp))
+        NeuSecondaryRow(state, player, onLyrics)
         Spacer(Modifier.weight(0.5f))
         Transport(state, player)
         Spacer(Modifier.weight(0.7f))

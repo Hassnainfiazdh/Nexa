@@ -1103,6 +1103,8 @@ private fun ExpandedPlayer(
     val lyricsOffsetMs by viewModel.liveLyricsOffsetMs.collectAsStateWithLifecycle()
     // Neumorphic UI replaces the stock full player (Material expressive).
     com.lastwave.app.ui.neumorphic.NeuNowPlaying(
+        lyricsState = lyricsState,
+        onRetryLyrics = onRetryLyrics,
         state = state,
         progressState = viewModel.progressState,
         player = viewModel.player,
