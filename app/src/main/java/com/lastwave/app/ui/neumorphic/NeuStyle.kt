@@ -1,6 +1,8 @@
 package com.lastwave.app.ui.neumorphic
 
 import android.graphics.BlurMaskFilter
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,8 +26,8 @@ object NeuColors {
     val Surface = Color(0xFFE5ECFB)
     val Highlight = Color(0xFFFFFFFF)
     val Shade = Color(0xFFB9C9E6)
-    val Accent = Color(0xFF5B7CF6)
-    val AccentSoft = Color(0xFFCFD9F6)
+    var Accent by androidx.compose.runtime.mutableStateOf(Color(0xFF5B7CF6))
+    val AccentSoft: Color get() = androidx.compose.ui.graphics.lerp(Accent, Surface, 0.72f)
     val TextPrimary = Color(0xFF5A6788)
     val TextSecondary = Color(0xFF93A0BE)
 }
@@ -76,7 +78,7 @@ fun Modifier.neuInset(shape: Shape): Modifier = this
     )
 
 /** App-wide Material colour scheme so every screen picks up the periwinkle palette. */
-val NeuColorScheme = androidx.compose.material3.lightColorScheme(
+fun neuColorScheme() = androidx.compose.material3.lightColorScheme(
     primary = NeuColors.Accent,
     onPrimary = Color.White,
     primaryContainer = NeuColors.AccentSoft,

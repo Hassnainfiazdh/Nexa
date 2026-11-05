@@ -65,7 +65,9 @@ fun LastWaveTheme(
         } else base
     } else null
     val systemLight = if (useSystemDynamic) dynamicLightColorScheme(context) else null
-    val activeColorScheme = com.lastwave.app.ui.neumorphic.NeuColorScheme
+    val neuAccent = (systemLight ?: themeState.lightColorScheme).primary
+    if (com.lastwave.app.ui.neumorphic.NeuColors.Accent != neuAccent) com.lastwave.app.ui.neumorphic.NeuColors.Accent = neuAccent
+    val activeColorScheme = com.lastwave.app.ui.neumorphic.neuColorScheme()
     @Suppress("UNUSED_VARIABLE") val unusedOriginalScheme = when {
         themeState.isLastWaveTheme && isDark -> themeState.darkColorScheme
         themeState.isLastWaveTheme && !isDark -> themeState.lightColorScheme
