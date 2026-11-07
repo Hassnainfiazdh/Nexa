@@ -93,6 +93,14 @@ class AppUpdateManager @Inject constructor(
     }
 
     fun checkForUpdate(isSilent: Boolean = false) {
+        // Nexa: never contact the original LastWave releases page
+        val updatesOff = System.getProperty("nexa.updates") == null
+        if (updatesOff) {
+            if (!isSilent) {
+                _updateInfo.update { it.copy(isChecking = false, message = "Updates are managed by the Nexa developer") }
+            }
+            return
+        }
         scope.launch {
             _updateInfo.update {
                 it.copy(
