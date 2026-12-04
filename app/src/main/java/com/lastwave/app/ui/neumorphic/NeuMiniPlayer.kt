@@ -75,7 +75,7 @@ fun NeuMiniPlayer(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null,
-                        tint = Color.White, modifier = Modifier.size(22.dp))
+                        tint = NeuColors.OnAccent, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Box(

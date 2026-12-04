@@ -209,13 +209,13 @@ private fun Transport(state: MusicPlayerState, player: MusicPlayer) {
                 .size(80.dp)
                 .neuRaised(CircleShape, elevation = 9.dp, fill = NeuColors.Accent)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF7491FA), NeuColors.Accent)))
+                .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(NeuColors.Accent, androidx.compose.ui.graphics.Color.White, 0.25f), NeuColors.Accent)))
                 .clickable { player.togglePlayPause() },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                "Play/Pause", tint = Color.White, modifier = Modifier.size(32.dp),
+                "Play/Pause", tint = NeuColors.OnAccent, modifier = Modifier.size(32.dp),
             )
         }
         NeuIconButton(Icons.Filled.FastForward, "Next", size = 62.dp) { player.next() }
@@ -330,7 +330,7 @@ private fun TrackListView(
                         Icon(
                             if (active && state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             null, modifier = Modifier.size(16.dp),
-                            tint = if (active) Color.White else NeuColors.TextSecondary,
+                            tint = if (active) NeuColors.OnAccent else NeuColors.TextSecondary,
                         )
                     }
                 }
