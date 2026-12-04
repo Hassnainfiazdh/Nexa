@@ -93,14 +93,6 @@ class AppUpdateManager @Inject constructor(
     }
 
     fun checkForUpdate(isSilent: Boolean = false) {
-        // Nexa: never contact the original LastWave releases page
-        val updatesOff = System.getProperty("nexa.updates") == null
-        if (updatesOff) {
-            if (!isSilent) {
-                _updateInfo.update { it.copy(isChecking = false, message = "Updates are managed by the Nexa developer") }
-            }
-            return
-        }
         scope.launch {
             _updateInfo.update {
                 it.copy(
@@ -110,9 +102,9 @@ class AppUpdateManager @Inject constructor(
             }
             try {
                 val request = Request.Builder()
-                    .url("https://api.github.com/repos/Clash-Projects/LastWave-native/releases/latest")
+                    .url("https://api.github.com/repos/Hassnainfiazdh/Nexa/releases/latest")
                     .header("Accept", "application/vnd.github.v3+json")
-                    .header("User-Agent", "LastWave-Android")
+                    .header("User-Agent", "Nexa-Android")
                     .build()
 
                 val response = withContext(Dispatchers.IO) {
@@ -133,7 +125,7 @@ class AppUpdateManager @Inject constructor(
                 val body = response.body?.string().orEmpty()
                 val json = JSONObject(body)
                 val tagName = json.optString("tag_name", "")
-                val releaseUrl = json.optString("html_url", "https://github.com/Clash-Projects/LastWave-native/releases")
+                val releaseUrl = json.optString("html_url", "https://github.com/Hassnainfiazdh/Nexa/releases")
                 val releaseNotes = json.optString("body", "")
 
                 val apkAssets = mutableListOf<ReleaseAsset>()
@@ -198,7 +190,7 @@ class AppUpdateManager @Inject constructor(
 
     fun openUpdate(context: Context) {
         val targetUrl = _updateInfo.value.downloadUrl ?: _updateInfo.value.releaseUrl.ifBlank {
-            "https://github.com/Clash-Projects/LastWave-native/releases"
+            "https://github.com/Hassnainfiazdh/Nexa/releases"
         }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
