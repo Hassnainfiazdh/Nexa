@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -38,16 +39,32 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.lastwave.app.ui.theme.Backdrop
-import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
-import com.lastwave.app.ui.theme.liquidGlassChrome
+import com.lastwave.app.ui.theme.headerLiquidGlass
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 
 /** Only the bottom corners are rounded (24dp) for smooth full-bleed top alignment. */
 private val HeaderShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+
+/**
+ * Theme-tinted wash for the glass to blur when no content sits under the
+ * header. Over the flat page colour the glass had nothing to refract and
+ * read as a black bar.
+ */
+@Composable
+internal fun headerGlassWash(): Brush {
+    val scheme = MaterialTheme.colorScheme
+    return Brush.horizontalGradient(
+        listOf(
+            scheme.primary.copy(alpha = 0.20f),
+            scheme.tertiary.copy(alpha = 0.08f),
+            scheme.secondary.copy(alpha = 0.16f),
+        ),
+    )
+}
 
 /**
  * The unified top container for all major screens.
@@ -62,6 +79,9 @@ fun ExpressiveHeader(
     onBack: (() -> Unit)? = null,
     containerColor: Color = Color.Unspecified,
     backdrop: Backdrop? = null,
+    /** Extra row drawn inside the same glass pane, under the title row
+     *  (e.g. Home's chip strip), full width with no side padding. */
+    bottomContent: (@Composable ColumnScope.() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val liquidGlass = LocalLiquidGlass.current
@@ -95,18 +115,7 @@ fun ExpressiveHeader(
                     .clip(HeaderShape)
                     .liquidGlassSource(headerBackdrop),
             ) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    (if (isDark) Color.White else Color.Black).copy(alpha = if (isDark) 0.05f else 0.02f),
-                                    Color.Transparent,
-                                ),
-                            ),
-                        ),
-                )
+                Box(Modifier.fillMaxSize().background(headerGlassWash()))
             }
         }
 
@@ -119,11 +128,9 @@ fun ExpressiveHeader(
                 .fillMaxWidth()
                 .then(
                     if (useGlass && effectiveBackdrop != null) {
-                        Modifier.liquidGlassChrome(
-                            shape = HeaderShape,
-                            enabled = true,
-                            preset = LiquidGlassPreset.Header,
+                        Modifier.headerLiquidGlass(
                             backdrop = effectiveBackdrop,
+                            shape = HeaderShape,
                         )
                     } else {
                         Modifier
@@ -136,8 +143,13 @@ fun ExpressiveHeader(
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                     )
+                    .padding(bottom = if (bottomContent != null) 4.dp else 10.dp),
+            ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 2.dp, bottom = 10.dp),
+                    .padding(top = 2.dp, bottom = if (bottomContent != null) 4.dp else 0.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -161,7 +173,7 @@ fun ExpressiveHeader(
                     Column(Modifier.weight(1f)) {
                         Text(
                             title,
-                            style = if (onBack != null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+                            style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (useGlass) (if (isDark) Color.White else Color.Black)
                             else MaterialTheme.colorScheme.onSurface,
@@ -185,6 +197,8 @@ fun ExpressiveHeader(
                         actions()
                     }
                 }
+            }
+            bottomContent?.invoke(this)
             }
         }
     }

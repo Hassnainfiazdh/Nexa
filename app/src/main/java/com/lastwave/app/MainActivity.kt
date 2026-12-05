@@ -9,6 +9,7 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -17,6 +18,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.ui.common.ArtworkViewModel
+import com.lastwave.app.ui.common.LocalArtworkViewModel
+import com.lastwave.app.ui.common.LocalArtworkCellular
 import com.lastwave.app.util.AppLocaleManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -56,6 +60,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     @Inject
     lateinit var musicPlayer: dagger.Lazy<com.lastwave.app.playback.MusicPlayer>
+
+    @Inject
+    lateinit var discordPresenceManager: dagger.Lazy<com.lastwave.app.presence.DiscordPresenceManager>
 
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         if (isGranted) {
@@ -180,13 +187,16 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
             LastWaveTheme(themeState = themeState) {
                 val currentConfig = androidx.compose.ui.platform.LocalViewConfiguration.current
-                androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.ui.platform.LocalViewConfiguration provides object : androidx.compose.ui.platform.ViewConfiguration by currentConfig {
+                val customViewConfig = androidx.compose.runtime.remember(currentConfig) {
+                    object : androidx.compose.ui.platform.ViewConfiguration by currentConfig {
                         override val touchSlop: Float
                             get() = currentConfig.touchSlop * 1.5f
                         override val minimumTouchTargetSize: androidx.compose.ui.unit.DpSize
                             get() = androidx.compose.ui.unit.DpSize(48.dp, 48.dp)
                     }
+                }
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalViewConfiguration provides customViewConfig
                 ) {
                     val navController = rememberNavController()
                     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -194,11 +204,27 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     val hasBottomNavigation = currentRoute == Screen.MainShell.route && !themeState.hideNavTabs
                     val isJamScreen = currentRoute == Screen.Jam.route || currentRoute?.startsWith("jam") == true
 
-                    PlayerHost(
-                        hasBottomNavigation = hasBottomNavigation,
-                        hideMiniPlayer = isJamScreen,
+                    val isWebLoginScreen = currentRoute == Screen.SpotifyLogin.route ||
+                        currentRoute == Screen.SpotifyTokenImport.route ||
+                        currentRoute == Screen.YouTubeLogin.route
+
+                    val artworkVm: ArtworkViewModel = hiltViewModel()
+                    val artworkCellular by artworkVm.isCellular.collectAsStateWithLifecycle()
+
+                    CompositionLocalProvider(
+                        LocalArtworkViewModel provides artworkVm,
+                        LocalArtworkCellular provides artworkCellular,
                     ) {
-                        LastWaveNavHost(navController)
+                        PlayerHost(
+                            hasBottomNavigation = hasBottomNavigation,
+                            material3NavigationEnabled = themeState.md3NavBar,
+                            hideMiniPlayer = isJamScreen,
+                            webContentScreen = isWebLoginScreen,
+                        ) {
+                            LastWaveNavHost(navController)
+                        }
+                        // Desktop-style in-app update dialog, shared by every screen.
+                        com.lastwave.app.ui.update.AppUpdateDialogHost()
                     }
                 }
             }
@@ -224,6 +250,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        runCatching { discordPresenceManager.get().onAppForegrounded() }
         requestHighestSupportedRefreshRate()
     }
 
@@ -295,13 +322,17 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             return
         }
         val uri = intent?.data
+        val scheme = uri?.scheme.orEmpty().lowercase()
         val host = uri?.host.orEmpty().lowercase()
         val isSupportedMusicLink = intent?.action == Intent.ACTION_VIEW &&
-            (uri?.scheme == "http" || uri?.scheme == "https") &&
+            (scheme == "http" || scheme == "https") &&
             (host == "youtube.com" || host == "www.youtube.com" ||
                 host == "m.youtube.com" || host == "music.youtube.com" || host == "youtu.be" ||
                 host == "open.spotify.com" || host == "spotify.link")
-        val hasPlaybackTarget = isSupportedMusicLink || intent?.action == Intent.ACTION_SEND
+        val isLocalAudioIntent = intent?.action == Intent.ACTION_VIEW &&
+            (scheme == "content" || scheme == "file") &&
+            uri != null
+        val hasPlaybackTarget = isSupportedMusicLink || isLocalAudioIntent || intent?.action == Intent.ACTION_SEND
         if (hasPlaybackTarget) {
             runCatching { linkPlaybackResolver.get().handleIntent(intent) }
         }
@@ -309,9 +340,17 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     private fun handleNavigationIntent(intent: Intent?) {
         if (intent == null) return
+        if (intent.getStringExtra("widget_navigation") == "search") {
+            runCatching { appRouteNavigator.get().navigateTo(Screen.Search.createRoute()) }
+            return
+        }
+        if (intent.action == com.lastwave.app.widget.wave.WaveWidgetNavigation.ACTION_OPEN_NOW_PLAYING) {
+            com.lastwave.app.widget.wave.WaveWidgetNavigation.requestOpen()
+            return
+        }
         val uri = intent.data
         val isJamDeepLink = (uri?.scheme == "lastwave" && (uri.host == "jam" || uri.host == "sync")) ||
-            ((uri?.scheme == "https" || uri?.scheme == "http") && uri?.host == "jam.clashprojects.qd.je")
+            ((uri?.scheme == "https" || uri?.scheme == "http") && (uri?.host == "jam.clashgram.org" || uri?.host == "jam.clashprojects.qd.je"))
         if (isJamDeepLink) {
             val code = uri?.getQueryParameter("code")
             runCatching { appRouteNavigator.get().navigateTo(Screen.Jam.createRoute(code)) }
@@ -336,13 +375,12 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         if (hasPromptedAudioThisSession) return
         hasPromptedAudioThisSession = true
 
-        val downloadManager = trackDownloadManager.get()
-        if (downloadManager.isDownloadsScanned()) return
+        if (com.lastwave.app.data.download.TrackDownloadManager.isDownloadsScanned(this)) return
 
-        val requiredPermission = downloadManager.getRequiredAudioPermission()
+        val requiredPermission = com.lastwave.app.data.download.TrackDownloadManager.getRequiredAudioPermission()
         if (checkSelfPermission(requiredPermission) == PackageManager.PERMISSION_GRANTED) {
             lifecycleScope.launch(Dispatchers.IO) {
-                runCatching { downloadManager.restoreDownloadsAfterReinstall() }
+                runCatching { trackDownloadManager.get().restoreDownloadsAfterReinstall() }
             }
             return
         }

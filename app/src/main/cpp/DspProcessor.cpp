@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 LastWave Authors (https://github.com/Clash-Projects/LastWave-Native)
+ *
+ * SPDX-License-Identifier: GPL-3.0-only
+ *
+ * This file is part of LastWave.
+ *
+ * LastWave is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * LastWave is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with LastWave. If not, see <https://www.gnu.org/licenses/>.
+ */
+
 #include "DspProcessor.h"
 
 #include <algorithm>
@@ -666,6 +686,11 @@ void DspProcessor::process(
             : 0.0F;
         samples[offset] = outputLeft;
         if (channelCount == 2) samples[offset + 1U] = outputRight;
+    }
+    for (auto& band : equalizerBands_) band.settle();
+    for (Biquad* filter : {&subBassHighPass_, &bassFoundation_, &lowMidSeparation_, &boxinessControl_,
+             &presenceDetail_, &airDetail_, &monoBassFilter_, &airExciterFilter_}) {
+        filter->settle();
     }
 
     if (target == 0.0F && currentWet_ == 0.0F && clarityChainActive_) {
