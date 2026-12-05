@@ -20,6 +20,8 @@ concurrency: nexa-release
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
         with:
