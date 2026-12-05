@@ -1,25 +1,38 @@
 #!/usr/bin/env bash
 # Brings a new LastWave release into Nexa: diff(LastWave old -> new), both rebranded the same way, applied to this repo.
-set -euo pipefail
+# Three files Nexa customises heavily (Theme.kt, PlayerHost.kt, AppUpdateManager.kt) are taken fresh from LastWave and Nexa's edits re-applied.
+set -uo pipefail
 LATEST_TAG="$1"
 ROOT="$(pwd)"
 URL="${UPSTREAM_URL:-https://github.com/Clash-Projects/LastWave-native.git}"
 BASE="$(cat .nexa/base_sha)"
+CUSTOM="app/src/main/java/com/lastwave/app/ui/theme/Theme.kt app/src/main/java/com/lastwave/app/ui/player/PlayerHost.kt app/src/main/java/com/lastwave/app/data/update/AppUpdateManager.kt"
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$URL"
-git fetch -q --no-tags upstream main "+refs/tags/${LATEST_TAG}:refs/nexa/up-tag"
+git fetch -q --no-tags upstream main "+refs/tags/${LATEST_TAG}:refs/nexa/up-tag" || { echo "MERGE FAILED: could not fetch LastWave"; exit 1; }
 NEW="$(git rev-parse 'refs/nexa/up-tag^{commit}')"
-rm -rf /tmp/nb /tmp/nn; mkdir -p /tmp/nb /tmp/nn
-git archive "$BASE" | tar -x -C /tmp/nb
+rm -rf /tmp/nb /tmp/nn /tmp/ncust; mkdir -p /tmp/nb /tmp/nn /tmp/ncust
+git archive "$BASE" | tar -x -C /tmp/nb || { echo "MERGE FAILED: base commit missing"; exit 1; }
 git archive "$NEW" | tar -x -C /tmp/nn
 for d in /tmp/nb /tmp/nn; do
   (cd "$d" && python3 "$ROOT/.nexa/nexa_patch.py" >/dev/null && python3 "$ROOT/.nexa/nexa_updater.py" >/dev/null)
 done
+for f in $CUSTOM; do mkdir -p "/tmp/ncust/$(dirname $f)"; cp "/tmp/nn/$f" "/tmp/ncust/$f"; rm -f "/tmp/nb/$f" "/tmp/nn/$f"; done
 cd /tmp
 diff -ruN --exclude=.github --exclude=Screenshot --exclude='*.md' --exclude='*.png' --exclude='*.webp' --exclude='*.jpg' \
-  --exclude='*.ttf' --exclude='*.otf' --exclude='*.jar' --exclude='*.so' --exclude='*.ogg' --exclude='*.mp3' nb nn > /tmp/up.patch || true
+  --exclude='*.ttf' --exclude='*.otf' --exclude='*.jar' --exclude='*.so' --exclude='*.ogg' --exclude='*.mp3' nb nn > /tmp/up.patch
 cd "$ROOT"
-patch -p1 -N --fuzz=3 --no-backup-if-mismatch < /tmp/up.patch
-if find . -name '*.rej' | grep -q .; then echo "MERGE CONFLICTS:"; find . -name '*.rej'; exit 1; fi
+patch -p1 -N --fuzz=3 --no-backup-if-mismatch < /tmp/up.patch > /tmp/patch.log 2>&1
+echo "patch finished (exit $?)"
+if find . -name '*.rej' | grep -q .; then
+  echo "MERGE CONFLICTS in these files:"
+  for r in $(find . -name '*.rej'); do echo "--- $r"; head -30 "$r"; done
+  grep -E "FAILED|can't find file" /tmp/patch.log | head -20
+  exit 1
+fi
+for f in $CUSTOM; do cp "/tmp/ncust/$f" "$f"; done
+python3 .nexa/nexa_player.py || { echo "MERGE FAILED: Nexa player hook no longer fits LastWave's code"; exit 1; }
+python3 .nexa/nexa_theme.py  || { echo "MERGE FAILED: Nexa theme hook no longer fits LastWave's code"; exit 1; }
+python3 .nexa/nexa_updater.py
 python3 - <<'PY'
 import os,re,shutil
 exts=('.png','.webp','.jpg','.ttf','.otf','.ogg','.mp3')
@@ -36,7 +49,6 @@ for r,_,fs in os.walk('/tmp/nn'):
 print('binary assets copied:',n)
 PY
 python3 .nexa/nexa_patch.py
-python3 .nexa/nexa_updater.py
 echo -n "$NEW" > .nexa/base_sha
 echo -n "$LATEST_TAG" > .nexa/last_tag
 echo "Merged LastWave $LATEST_TAG"

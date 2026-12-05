@@ -39,7 +39,9 @@ jobs:
           else echo "mode=none" >> $GITHUB_OUTPUT; fi
       - name: Merge the new LastWave release into Nexa
         if: steps.check.outputs.mode == 'merge'
-        run: bash .nexa/merge.sh "${{ steps.check.outputs.latest }}"
+        run: |
+          set -o pipefail
+          bash .nexa/merge.sh "${{ steps.check.outputs.latest }}" 2>&1 | tee merge.log
       - name: Set the version (manual release)
         if: steps.check.outputs.mode == 'force'
         env:
@@ -69,7 +71,8 @@ jobs:
         if: failure()
         run: |
           echo '```' >> $GITHUB_STEP_SUMMARY
-          grep -n -E "^e: |What went wrong|MERGE CONFLICTS|\.rej" -A3 build.log 2>/dev/null | head -60 >> $GITHUB_STEP_SUMMARY || true
+          tail -n 60 merge.log 2>/dev/null | grep -v "^patching file" >> $GITHUB_STEP_SUMMARY || true
+          grep -n -E "^e: |What went wrong" -A3 build.log 2>/dev/null | head -60 >> $GITHUB_STEP_SUMMARY || true
           echo '```' >> $GITHUB_STEP_SUMMARY
       - name: Sign with the Nexa key
         if: steps.check.outputs.mode != 'none' && steps.ver.outputs.exists == 'false'
@@ -89,7 +92,7 @@ jobs:
           git config user.name "nexa-bot"
           git config user.email "nexa-bot@users.noreply.github.com"
           git add -A
-          git reset -q -- build.log "Nexa-*.apk" 2>/dev/null || true
+          git reset -q -- build.log merge.log "Nexa-*.apk" 2>/dev/null || true
           git commit -qm "Nexa ${{ steps.ver.outputs.version }}" || true
           git push
       - name: Publish the release
