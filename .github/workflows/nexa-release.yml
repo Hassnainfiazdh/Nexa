@@ -6,6 +6,10 @@ on:
     - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
+      lastwave_version:
+        description: 'Optional: merge this LastWave version (e.g. 5.1.2) instead of the newest one'
+        required: false
+        default: ''
       version:
         description: 'Optional: publish this version number (e.g. 5.1.3) from the current code, without merging LastWave'
         required: false
@@ -29,8 +33,10 @@ jobs:
         id: check
         env:
           FORCE: ${{ github.event.inputs.version }}
+          PICK: ${{ github.event.inputs.lastwave_version }}
         run: |
           LATEST=$(git ls-remote --tags --refs https://github.com/Clash-Projects/LastWave-native.git | sed 's|.*refs/tags/||' | sort -V | tail -1)
+          if [ -n "$PICK" ]; then LATEST="$PICK"; fi
           LAST=$(cat .nexa/last_tag)
           echo "LastWave latest: $LATEST   Nexa is based on: $LAST"
           echo "latest=$LATEST" >> $GITHUB_OUTPUT

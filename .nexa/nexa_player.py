@@ -1,25 +1,36 @@
-# Re-applies Nexa's edits to LastWave's PlayerHost.kt (new neumorphic player + mini player).
-p='app/src/main/java/com/lastwave/app/ui/player/PlayerHost.kt'
-s=open(p,'rb').read().decode('utf-8')
-if 'NeuNowPlaying(' in s and 'neumorphic.NeuMiniPlayer(' in s:
-    print('player already patched')
-else:
-    nl='\r\n' if '\r\n' in s else '\n'
+# Re-applies Nexa's edits to LastWave's player code: neumorphic full player (PlayerHost.kt) and mini player
+# (MiniPlayer.kt in newer LastWave, PlayerHost.kt in older).
+import os,re
+D='app/src/main/java/com/lastwave/app/ui/player/'
+def rd(n): return open(D+n,'rb').read().decode('utf-8') if os.path.exists(D+n) else None
+def wr(n,s): open(D+n,'wb').write(s.encode('utf-8'))
+host=rd('PlayerHost.kt')
+assert host is not None,'PlayerHost.kt not found'
+nl='\r\n' if '\r\n' in host else '\n'
+if 'neumorphic.NeuNowPlaying(' not in host:
     old="    FullPlayer("+nl+"        state = state,"+nl+"        progressState = viewModel.progressState,"
-    assert s.count(old)==1,'PlayerHost: could not find the FullPlayer call'
+    assert host.count(old)==1,'PlayerHost: could not find the FullPlayer call'
     new=nl.join(["    // Nexa: neumorphic player replaces the stock full player",
     "    com.lastwave.app.ui.neumorphic.NeuNowPlaying(","        lyricsState = lyricsState,","        onRetryLyrics = onRetryLyrics,","        state = state,","        progressState = viewModel.progressState,","        player = viewModel.player,","        isLiked = isLiked,","        onToggleLiked = { currentTrack?.let(viewModel::toggleLiked) },","        onCollapse = onCollapse,","    )","    if (false) FullPlayer(","        state = state,","        progressState = viewModel.progressState,"])
-    s=s.replace(old,new)
-    a="private fun MiniPlayer("
-    assert s.count(a)==1,'PlayerHost: could not find MiniPlayer'
-    i=s.index(a)
-    k=s.index(") {"+nl,i)+len(") {"+nl)
-    inj=nl.join(["    // Nexa: neumorphic mini player replaces the stock one (same inputs, same position/animation modifier)",
+    host=host.replace(old,new); wr('PlayerHost.kt',host); print('full player patched')
+else: print('full player already patched')
+pat=re.compile(r'(?:private |internal )?fun MiniPlayer\(')
+done=False
+for n in ('MiniPlayer.kt','PlayerHost.kt'):
+    s=rd(n)
+    if s is None: continue
+    m=pat.findall(s)
+    if not m: continue
+    assert len(m)==1,'%s: more than one MiniPlayer function'%n
+    if 'neumorphic.NeuMiniPlayer(' in s: print('mini player already patched'); done=True; break
+    nl2='\r\n' if '\r\n' in s else '\n'
+    i=pat.search(s).start()
+    k=s.index(") {"+nl2,i)+len(") {"+nl2)
+    inj=nl2.join(["    // Nexa: neumorphic mini player replaces the stock one (same inputs, same position/animation modifier)",
     "    com.lastwave.app.ui.neumorphic.NeuMiniPlayer(",
     "        state = state, progressState = progressState, onExpand = onExpand, onToggle = onToggle, onNext = onNext,",
     "        bottomPadding = bottomPadding, modifier = modifier,",
     "    )",
     "    return",""])
-    s=s[:k]+inj+s[k:]
-    open(p,'wb').write(s.encode('utf-8'))
-    print('player patched')
+    wr(n,s[:k]+inj+s[k:]); print('mini player patched in',n); done=True; break
+assert done,'could not find the MiniPlayer function'
