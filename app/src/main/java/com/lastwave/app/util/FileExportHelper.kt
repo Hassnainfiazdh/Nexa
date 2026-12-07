@@ -272,7 +272,7 @@ class FileExportHelper @Inject constructor(
             val resolver = context.contentResolver
             val sanitized = sanitizeFilename(title)
             val filename = "lyrics_${sanitized}_${System.currentTimeMillis()}.png"
-            val relativePath = "${Environment.DIRECTORY_PICTURES}/LastWave"
+            val relativePath = "${Environment.DIRECTORY_PICTURES}/Nexa"
 
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, filename)

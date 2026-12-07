@@ -6,7 +6,7 @@ LATEST_TAG="$1"
 ROOT="$(pwd)"
 URL="${UPSTREAM_URL:-https://github.com/Clash-Projects/LastWave-native.git}"
 BASE="$(cat .nexa/base_sha)"
-CUSTOM="app/src/main/java/com/lastwave/app/ui/theme/Theme.kt app/src/main/java/com/lastwave/app/ui/player/PlayerHost.kt app/src/main/java/com/lastwave/app/ui/player/MiniPlayer.kt app/src/main/java/com/lastwave/app/data/update/AppUpdateManager.kt"
+CUSTOM="app/src/main/java/com/lastwave/app/ui/theme/Theme.kt app/src/main/java/com/lastwave/app/ui/player/PlayerHost.kt app/src/main/java/com/lastwave/app/ui/player/MiniPlayer.kt app/src/main/java/com/lastwave/app/data/update/AppUpdateManager.kt app/src/main/java/com/lastwave/app/ui/settings/SettingsScreen.kt app/src/main/java/com/lastwave/app/ui/settings/SettingsAboutSection.kt app/src/main/java/com/lastwave/app/ui/settings/SettingsSearchIndex.kt app/src/main/java/com/lastwave/app/ui/shell/MainShell.kt"
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$URL"
 git fetch -q --no-tags upstream main "+refs/tags/${LATEST_TAG}:refs/nexa/up-tag" || { echo "MERGE FAILED: could not fetch LastWave"; exit 1; }
 NEW="$(git rev-parse 'refs/nexa/up-tag^{commit}')"
@@ -33,6 +33,7 @@ for f in $CUSTOM; do if [ -f "/tmp/ncust/$f" ]; then mkdir -p "$(dirname $f)"; c
 python3 .nexa/nexa_player.py || { echo "MERGE FAILED: Nexa player hook no longer fits LastWave's code"; exit 1; }
 python3 .nexa/nexa_theme.py  || { echo "MERGE FAILED: Nexa theme hook no longer fits LastWave's code"; exit 1; }
 python3 .nexa/nexa_updater.py
+python3 .nexa/nexa_about.py
 python3 - <<'PY'
 import os,re,shutil
 exts=('.png','.webp','.jpg','.ttf','.otf','.ogg','.mp3')

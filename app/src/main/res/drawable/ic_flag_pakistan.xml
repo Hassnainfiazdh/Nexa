@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flag of Pakistan (3:2), drawn as a vector so no emoji font is needed. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="12dp"
+    android:viewportWidth="30"
+    android:viewportHeight="20">
+    <group>
+        <clip-path android:pathData="M2,0h26a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2h-26a2,2 0,0 1,-2 -2v-16a2,2 0,0 1,2 -2z" />
+        <path android:fillColor="#01411C" android:pathData="M0,0h30v20h-30z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M0,0h7.5v20h-7.5z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M12.60,10.30 a5.70,5.70 0 1,0 11.40,0 a5.70,5.70 0 1,0 -11.40,0 z" />
+        <path android:fillColor="#01411C" android:pathData="M15.05,9.10 a4.85,4.85 0 1,0 9.70,0 a4.85,4.85 0 1,0 -9.70,0 z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M23.05,5.14 L22.78,6.87 L24.31,7.73 L22.58,8.00 L22.24,9.73 L21.44,8.17 L19.70,8.37 L20.93,7.13 L20.20,5.54 L21.76,6.33 z" />
+    </group>
+</vector>

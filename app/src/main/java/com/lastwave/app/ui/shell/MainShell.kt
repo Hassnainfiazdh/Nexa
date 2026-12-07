@@ -303,7 +303,7 @@ fun MainShell(
         !currentSettings.hasDismissedJoinSupportPrompt &&
         !joinSupportDismissedThisSession
 
-    if (shouldShowJoinSupport) {
+    if (false && shouldShowJoinSupport) {
         JoinSupportDialog(
             onDismiss = {
                 mainShellViewModel.setDismissedJoinSupportPrompt(true)

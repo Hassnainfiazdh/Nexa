@@ -87,7 +87,7 @@ object DiscordPresence {
      * Repo the card's buttons open — this Android project, so "Get LastWave"
      * lands on the native build.
      */
-    const val PROJECT_URL = "https://github.com/Clash-Projects/LastWave-Native"
+    const val PROJECT_URL = "https://github.com/Hassnainfiazdh/Nexa"
     const val RELEASES_URL = "$PROJECT_URL/releases"
     const val DEFAULT_BUTTON_1 = "Listen On Nexa"
     const val DEFAULT_BUTTON_2 = "Get Nexa"
@@ -120,7 +120,7 @@ object DiscordPresence {
      * upload is required.
      */
     const val DISCORD_LOGO_URL =
-        "https://raw.githubusercontent.com/Clash-Projects/LastWave-Native/main/assets/lastwave_logo.png"
+        "https://raw.githubusercontent.com/Hassnainfiazdh/Nexa/main/assets/nexa_logo.png"
 
     /** 2 = "Listening to". */
     const val TYPE_LISTENING = 2

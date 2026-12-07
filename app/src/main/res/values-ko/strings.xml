@@ -1053,7 +1053,7 @@
     <string name="lyshare_mode_lyrics">가사</string>
     <string name="lyshare_action_share">공유</string>
     <string name="lyshare_action_save">저장</string>
-    <string name="lyshare_saved_to_gallery">Pictures/LastWave에 저장되었습니다</string>
+    <string name="lyshare_saved_to_gallery">Pictures/Nexa에 저장되었습니다</string>
     <string name="lyshare_save_failed">이미지를 저장하지 못했습니다</string>
     <string name="lyshare_share_failed">이미지를 공유하지 못했습니다</string>
     <string name="lyshare_button_cd">가사 공유</string>

@@ -46,4 +46,21 @@ for p in glob.glob(R+'mipmap-anydpi-v26/*.xml'):
 for n in ('ic_launcher_logo','ic_launcher_logo_black','ic_launcher_logo_white','ic_launcher_logo_desktop','ic_lastwave_logo_mono','ic_widget_logo_mark'):
     q=R+'drawable/'+n+'.xml'
     if os.path.exists(q): os.remove(q)
+
+# 6) leftovers that the generic pass skips (URLs / folder names on the same line)
+def _edit(path,pairs):
+    if not os.path.exists(path): return
+    t=open(path,'rb').read().decode('utf-8'); o=t
+    for a,b in pairs: t=t.replace(a,b)
+    if t!=o: open(path,'wb').write(t.encode('utf-8'))
+for p in glob.glob(R+'values*/strings.xml'):
+    _edit(p,[('Pictures/LastWave','Pictures/Nexa')])
+for root,_,fs in os.walk(J):
+    for f in fs:
+        p=os.path.join(root,f)
+        if f=='FileExportHelper.kt': _edit(p,[('${Environment.DIRECTORY_PICTURES}/LastWave','${Environment.DIRECTORY_PICTURES}/Nexa')])
+        elif f=='YouTubePlaylistImportScreen.kt': _edit(p,[('LastWave resolves','Nexa resolves')])
+        elif f=='DiscordPresence.kt': _edit(p,[('https://github.com/Clash-Projects/LastWave-Native/blob','https://github.com/Hassnainfiazdh/Nexa/blob'),
+            ('https://raw.githubusercontent.com/Clash-Projects/LastWave-Native/main/assets/lastwave_logo.png','https://raw.githubusercontent.com/Hassnainfiazdh/Nexa/main/assets/nexa_logo.png'),
+            ('"https://github.com/Clash-Projects/LastWave-Native"','"https://github.com/Hassnainfiazdh/Nexa"')])
 print('xml lines:',n_xml,'kotlin lines:',n_kt)

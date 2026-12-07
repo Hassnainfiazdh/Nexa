@@ -24,6 +24,9 @@ import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.ui.common.DownloadMenuViewModel
 import com.lastwave.app.ui.common.TrackDownloadStatus
+import com.lastwave.app.ui.common.TrackLinkViewModel
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 private fun ActionBtn(icon: ImageVector, desc: String, on: Boolean, onClick: () -> Unit) {
@@ -46,6 +49,8 @@ fun NeuActionRow(
 ) {
     val track = state.current ?: return
     val dl: DownloadMenuViewModel = hiltViewModel()
+    val link: TrackLinkViewModel = hiltViewModel()
+    val ctx = LocalContext.current
     val active by dl.activeDownloads.collectAsStateWithLifecycle()
     var status by remember { mutableStateOf(TrackDownloadStatus.NOT_DOWNLOADED) }
     LaunchedEffect(track.title, track.artist, active.size) { status = dl.checkStatus(track.title, track.artist) }
@@ -64,6 +69,19 @@ fun NeuActionRow(
             if (status == TrackDownloadStatus.NOT_DOWNLOADED) {
                 onCollapse()
                 dl.download(track.title, track.artist, track.album, track.artworkUrl, track.videoId, track.durationMs)
+            }
+        }
+        ActionBtn(Icons.Filled.Share, "Share", false) {
+            val id = track.videoId?.takeIf { it.isNotBlank() }
+            if (id != null) {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, track.title)
+                    putExtra(Intent.EXTRA_TEXT, "${track.title} - ${track.artist}\nhttps://music.youtube.com/watch?v=$id")
+                }
+                ctx.startActivity(Intent.createChooser(send, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } else {
+                link.copyYouTubeLink(track.title, track.artist, null, null)
             }
         }
     }
