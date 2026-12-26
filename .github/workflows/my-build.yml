@@ -32,7 +32,23 @@ jobs:
         with:
           name: build-log
           path: build.log
+      - name: Name (and sign) the APK as Nexa
+        env:
+          KS_B64: ${{ secrets.NEXA_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.NEXA_KEYSTORE_PASSWORD }}
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          IN=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > nexa.jks
+            APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+            "$APKSIGNER" sign --ks nexa.jks --ks-key-alias nexa --ks-pass env:KS_PASS --key-pass env:KS_PASS --out "Nexa-$V-universal.apk" "$IN"
+            rm nexa.jks
+          else
+            cp "$IN" "Nexa-$V-universal.apk"
+          fi
+          ls -lh "Nexa-$V-universal.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: LastWave-Neumorphic-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: Nexa-APK
+          path: Nexa-*-universal.apk

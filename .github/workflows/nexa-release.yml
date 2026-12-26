@@ -1,9 +1,14 @@
 name: Nexa release
 # Every day: if LastWave has a newer release, merge it into Nexa, build, sign and publish it
 # as a GitHub Release. Nexa's in-app update popup reads that release.
+# Also: pushing a versionName bump to main publishes that version as a release (if v<version>
+# does not exist yet), so in-app users get the update prompt without a manual dispatch.
 on:
   schedule:
     - cron: '17 3 * * *'
+  push:
+    branches: [ main ]
+    paths: [ 'app/build.gradle.kts' ]
   workflow_dispatch:
     inputs:
       lastwave_version:
@@ -36,15 +41,17 @@ jobs:
         env:
           FORCE: ${{ github.event.inputs.version }}
           PICK: ${{ github.event.inputs.lastwave_version }}
+          EVENT: ${{ github.event_name }}
         run: |
           LATEST=$(git ls-remote --tags --refs https://github.com/Clash-Projects/LastWave-native.git | sed 's|.*refs/tags/||' | sort -V | tail -1)
           if [ -n "$PICK" ]; then LATEST="$PICK"; fi
           LAST=$(cat .nexa/last_tag)
-          echo "LastWave latest: $LATEST   Nexa is based on: $LAST"
+          echo "LastWave latest: $LATEST   Nexa is based on: $LAST   Event: $EVENT"
           echo "latest=$LATEST" >> $GITHUB_OUTPUT
-          if [ -n "$FORCE" ]; then echo "mode=force" >> $GITHUB_OUTPUT
-          elif [ "$LATEST" != "$LAST" ]; then echo "mode=merge" >> $GITHUB_OUTPUT
-          else echo "mode=none" >> $GITHUB_OUTPUT; fi
+          if [ "$EVENT" = "push" ]; then echo "mode=current" >> $GITHUB_OUTPUT; echo "base=$LAST" >> $GITHUB_OUTPUT
+          elif [ -n "$FORCE" ]; then echo "mode=force" >> $GITHUB_OUTPUT; echo "base=$LAST" >> $GITHUB_OUTPUT
+          elif [ "$LATEST" != "$LAST" ]; then echo "mode=merge" >> $GITHUB_OUTPUT; echo "base=$LATEST" >> $GITHUB_OUTPUT
+          else echo "mode=none" >> $GITHUB_OUTPUT; echo "base=$LAST" >> $GITHUB_OUTPUT; fi
       - name: Merge the new LastWave release into Nexa
         if: steps.check.outputs.mode == 'merge'
         run: |
@@ -95,7 +102,9 @@ jobs:
           "$APKSIGNER" verify --print-certs "Nexa-${{ steps.ver.outputs.version }}-universal.apk" | head -3
           rm nexa.jks
       - name: Save the merged code
-        if: steps.check.outputs.mode != 'none' && steps.ver.outputs.exists == 'false'
+        # Only merge/force modes change code; a push-triggered "current" release must not
+        # commit anything (that would retrigger this workflow and loop).
+        if: (steps.check.outputs.mode == 'merge' || steps.check.outputs.mode == 'force') && steps.ver.outputs.exists == 'false'
         run: |
           git config user.name "nexa-bot"
           git config user.email "nexa-bot@users.noreply.github.com"
@@ -111,4 +120,4 @@ jobs:
           gh release create "v${{ steps.ver.outputs.version }}" "Nexa-${{ steps.ver.outputs.version }}-universal.apk" \
             --target "$(git rev-parse HEAD)" \
             --title "Nexa ${{ steps.ver.outputs.version }}" \
-            --notes "Nexa ${{ steps.ver.outputs.version }} (based on LastWave ${{ steps.check.outputs.latest }})."
+            --notes "Nexa ${{ steps.ver.outputs.version }} (based on LastWave ${{ steps.check.outputs.base }})."
