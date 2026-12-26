@@ -50,7 +50,7 @@ fun NeuSlider(
             .pointerInput(Unit) { detectDragGestures { c, _ -> onChange((c.position.x / w).coerceIn(0f, 1f)) } },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (clear) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f) else palette.accentSoft))
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (clear) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f) else palette.textSecondary.copy(alpha = 0.32f)))
         Box(Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).height(4.dp).clip(RoundedCornerShape(2.dp)).background(palette.accent))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             Box(

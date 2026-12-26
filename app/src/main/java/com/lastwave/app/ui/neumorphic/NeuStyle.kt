@@ -38,8 +38,8 @@ object NeuColors {
         Surface = if (dark) Color(0xFF131316) else Color(0xFFE5ECFB)
         Highlight = if (dark) Color(0xFF2B2B31) else Color(0xFFFFFFFF)
         Shade = if (dark) Color(0xFF000000) else Color(0xFFB9C9E6)
-        TextPrimary = if (dark) Color(0xFFEDEDED) else Color(0xFF5A6788)
-        TextSecondary = if (dark) Color(0xFF8E8E98) else Color(0xFF93A0BE)
+        TextPrimary = if (dark) Color(0xFFEDEDED) else Color(0xFF2F3D5C)
+        TextSecondary = if (dark) Color(0xFF8E8E98) else Color(0xFF55648A)
         if (legacyScheme != null) {
             // Legacy colours win for surfaces/background/text; the Signature
             // accent (lime in dark) is kept. See applyNexaTheme precedence.
@@ -83,8 +83,8 @@ object NeuColors {
     var Shade by androidx.compose.runtime.mutableStateOf(Color(0xFFB9C9E6))
     var Accent by androidx.compose.runtime.mutableStateOf(Color(0xFF5B7CF6))
     val AccentSoft: Color get() = androidx.compose.ui.graphics.lerp(Accent, Surface, 0.72f)
-    var TextPrimary by androidx.compose.runtime.mutableStateOf(Color(0xFF5A6788))
-    var TextSecondary by androidx.compose.runtime.mutableStateOf(Color(0xFF93A0BE))
+    var TextPrimary by androidx.compose.runtime.mutableStateOf(Color(0xFF2F3D5C))
+    var TextSecondary by androidx.compose.runtime.mutableStateOf(Color(0xFF55648A))
 }
 
 val NeuBackground: Brush

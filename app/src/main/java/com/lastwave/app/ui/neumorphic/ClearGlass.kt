@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -46,6 +47,39 @@ fun Modifier.clearGlass(
             Color.White.copy(alpha = if (dark) 0.28f else 0.45f),
         ),
     )
+    // Light mode: the stock PlayerControls glass recipe forces dark-glass
+    // styling, which renders as opaque gray discs over the pale neumorphic
+    // background with washed-out icons. Over a flat light background there is
+    // nothing to refract, so each button gets a frosted translucent-white
+    // glass fill with a specular top edge and a defined slate rim instead;
+    // icons/text keep dark tints and stay readable. Dark / Clear Glass keep
+    // the real backdrop glass below, which already looks right.
+    if (!dark) {
+        val fill = Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = if (strong) 0.72f else 0.58f),
+                Color.White.copy(alpha = if (strong) 0.42f else 0.30f),
+            ),
+        )
+        val rim = Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.95f),
+                Color(0xFF5A6788).copy(alpha = 0.38f),
+                Color.White.copy(alpha = 0.55f),
+            ),
+        )
+        return this
+            .shadow(
+                elevation = if (strong) 8.dp else 5.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color(0xFF8FA5CC),
+                spotColor = Color(0xFF8FA5CC),
+            )
+            .clip(shape)
+            .background(fill, shape)
+            .border(1.dp, rim, shape)
+    }
     return if (backdrop != null && isLiquidGlassBackdropSupported()) {
         this
             .clip(shape)

@@ -318,51 +318,32 @@ private fun PlayingNowView(
 @Composable
 private fun Artwork(track: PlayableTrack?, size: androidx.compose.ui.unit.Dp, glass: Boolean, clear: Boolean) {
     val palette = neuPalette()
-    if (clear) {
-        // Floating rounded-square cover in a clear-glass frame (iOS 27 style).
-        val frame = RoundedCornerShape(34.dp)
-        Box(
-            Modifier
-                .size(size + 24.dp)
-                .clearGlass(frame, forceDark = true, strong = true)
-                .padding(12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier
-                    .size(size)
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(24.dp)),
-            ) {
-                if (track != null) {
-                    ArtworkImage(
-                        name = track.title,
-                        artist = track.artist,
-                        embeddedUrl = track.artworkUrl,
-                        fallbackIcon = Icons.Filled.MusicNote,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize().background(palette.accentSoft))
-                }
-            }
-        }
-        return
-    }
+    // Rounded-square cover in a glass/neumorphic frame in every chrome
+    // (no circular vinyl-disc treatment).
+    val frame = RoundedCornerShape(34.dp)
+    val inner = RoundedCornerShape(24.dp)
     Box(
         Modifier
-            .size(size + 28.dp)
+            .size(size + 24.dp)
             .then(
-                if (glass) Modifier.clearGlass(CircleShape, strong = true)
-                else Modifier.neuRaised(CircleShape, elevation = (size.value / 12).dp),
-            ),
+                when {
+                    clear -> Modifier.clearGlass(frame, forceDark = true, strong = true)
+                    glass -> Modifier.clearGlass(frame, strong = true)
+                    else -> Modifier.neuRaised(frame, elevation = (size.value / 14).dp)
+                },
+            )
+            .padding(12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
                 .size(size)
-                .clip(CircleShape)
-                .border(3.dp, if (glass) Color.White.copy(alpha = 0.35f) else NeuColors.Surface, CircleShape),
+                .clip(inner)
+                .border(
+                    1.dp,
+                    if (clear) Color.White.copy(alpha = 0.35f) else palette.textSecondary.copy(alpha = 0.25f),
+                    inner,
+                ),
         ) {
             if (track != null) {
                 ArtworkImage(
@@ -542,7 +523,7 @@ private fun NeuSeekBar(
                 } else {
                     Box(
                         Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
-                            .background(if (clear) Color.White.copy(alpha = 0.28f) else palette.accentSoft),
+                            .background(if (clear) Color.White.copy(alpha = 0.28f) else palette.textSecondary.copy(alpha = 0.32f)),
                     )
                     Box(
                         Modifier.fillMaxWidth(fraction).height(4.dp).clip(RoundedCornerShape(2.dp))
