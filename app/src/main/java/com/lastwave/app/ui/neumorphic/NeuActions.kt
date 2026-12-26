@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -29,12 +31,30 @@ import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-private fun ActionBtn(icon: ImageVector, desc: String, on: Boolean, onClick: () -> Unit) {
+private fun ActionBtn(
+    icon: ImageVector,
+    desc: String,
+    on: Boolean,
+    glass: Boolean = false,
+    clear: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val palette = neuPalette()
+    val haptics = LocalHapticFeedback.current
     Box(
-        Modifier.size(46.dp).neuRaised(CircleShape, 7.dp).clip(CircleShape).clickable(onClick = onClick),
+        Modifier.size(46.dp)
+            .then(
+                if (glass) Modifier.clearGlass(CircleShape, forceDark = clear, strong = on)
+                else Modifier.neuRaised(CircleShape, 7.dp),
+            )
+            .clip(CircleShape)
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, desc, tint = if (on) NeuColors.Accent else NeuColors.TextSecondary, modifier = Modifier.size(21.dp))
+        Icon(icon, desc, tint = if (on) palette.accent else palette.textSecondary, modifier = Modifier.size(21.dp))
     }
 }
 
@@ -46,6 +66,8 @@ fun NeuActionRow(
     isLiked: Boolean,
     onToggleLiked: () -> Unit,
     onCollapse: () -> Unit,
+    glass: Boolean = false,
+    clear: Boolean = false,
 ) {
     val track = state.current ?: return
     val dl: DownloadMenuViewModel = hiltViewModel()
@@ -56,22 +78,22 @@ fun NeuActionRow(
     LaunchedEffect(track.title, track.artist, active.size) { status = dl.checkStatus(track.title, track.artist) }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        ActionBtn(Icons.Filled.Shuffle, "Shuffle", state.shuffleEnabled) { player.toggleShuffle() }
-        ActionBtn(if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favorite", isLiked, onToggleLiked)
+        ActionBtn(Icons.Filled.Shuffle, "Shuffle", state.shuffleEnabled, glass, clear) { player.toggleShuffle() }
+        ActionBtn(if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favorite", isLiked, glass, clear, onToggleLiked)
         ActionBtn(
             if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-            "Repeat", state.repeatMode != Player.REPEAT_MODE_OFF,
+            "Repeat", state.repeatMode != Player.REPEAT_MODE_OFF, glass, clear,
         ) { player.cycleRepeatMode() }
         ActionBtn(
             if (status == TrackDownloadStatus.DOWNLOADED) Icons.Filled.CheckCircle else Icons.Filled.Download,
-            "Download", status != TrackDownloadStatus.NOT_DOWNLOADED,
+            "Download", status != TrackDownloadStatus.NOT_DOWNLOADED, glass, clear,
         ) {
             if (status == TrackDownloadStatus.NOT_DOWNLOADED) {
                 onCollapse()
                 dl.download(track.title, track.artist, track.album, track.artworkUrl, track.videoId, track.durationMs)
             }
         }
-        ActionBtn(Icons.Filled.Share, "Share", false) {
+        ActionBtn(Icons.Filled.Share, "Share", false, glass, clear) {
             val id = track.videoId?.takeIf { it.isNotBlank() }
             if (id != null) {
                 val send = Intent(Intent.ACTION_SEND).apply {

@@ -17,13 +17,22 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.data.repository.ThemeUiState
 
 object NeuColors {
     val Lime = Color(0xFFB9F500)
     var OnAccent by androidx.compose.runtime.mutableStateOf(Color.White)
-    fun applyMode(dark: Boolean, accent: Color) {
+    fun applyMode(
+        dark: Boolean,
+        accent: Color,
+        amoled: Boolean = false,
+        legacyScheme: androidx.compose.material3.ColorScheme? = null,
+    ) {
         BgTop = if (dark) Color(0xFF000000) else Color(0xFFD3E2F8)
         BgBottom = if (dark) Color(0xFF0B0B0E) else Color(0xFFE4ECFA)
         Surface = if (dark) Color(0xFF131316) else Color(0xFFE5ECFB)
@@ -31,8 +40,41 @@ object NeuColors {
         Shade = if (dark) Color(0xFF000000) else Color(0xFFB9C9E6)
         TextPrimary = if (dark) Color(0xFFEDEDED) else Color(0xFF5A6788)
         TextSecondary = if (dark) Color(0xFF8E8E98) else Color(0xFF93A0BE)
-        OnAccent = if (dark) Color(0xFF0B1200) else Color.White
+        if (legacyScheme != null) {
+            // Legacy colours win for surfaces/background/text; the Signature
+            // accent (lime in dark) is kept. See applyNexaTheme precedence.
+            BgTop = legacyScheme.background
+            BgBottom = legacyScheme.surface
+            Surface = legacyScheme.surfaceContainer
+            Highlight = androidx.compose.ui.graphics.lerp(Surface, Color.White, if (dark) 0.16f else 0.45f)
+            Shade = androidx.compose.ui.graphics.lerp(Surface, Color.Black, if (dark) 0.55f else 0.18f)
+            TextPrimary = legacyScheme.onSurface
+            TextSecondary = legacyScheme.onSurfaceVariant
+        }
+        if (dark && amoled) {
+            BgTop = Color.Black
+            BgBottom = Color.Black
+            Surface = Color(0xFF050505)
+            Highlight = Color(0xFF1C1C20)
+            Shade = Color.Black
+        }
         Accent = accent
+        OnAccent = if (accent.luminance() > 0.32f) Color(0xFF0B1200) else Color.White
+    }
+
+    /** Signature theme off: neumorphic surfaces follow the resolved upstream
+     *  scheme, so Dynamic Color / accent presets / AMOLED / legacy colours /
+     *  Dynamic Now Playing all visibly drive the player and app chrome. */
+    fun applyFromScheme(scheme: androidx.compose.material3.ColorScheme, dark: Boolean) {
+        BgTop = scheme.background
+        BgBottom = scheme.surface
+        Surface = scheme.surfaceContainer
+        Highlight = androidx.compose.ui.graphics.lerp(Surface, Color.White, if (dark) 0.16f else 0.45f)
+        Shade = androidx.compose.ui.graphics.lerp(Surface, Color.Black, if (dark) 0.55f else 0.18f)
+        TextPrimary = scheme.onSurface
+        TextSecondary = scheme.onSurfaceVariant
+        Accent = scheme.primary
+        OnAccent = scheme.onPrimary
     }
     var BgTop by androidx.compose.runtime.mutableStateOf(Color(0xFFD3E2F8))
     var BgBottom by androidx.compose.runtime.mutableStateOf(Color(0xFFE4ECFA))
@@ -91,8 +133,100 @@ fun Modifier.neuInset(shape: Shape): Modifier = this
     )
 
 /** App-wide Material colour scheme so every screen picks up the periwinkle palette. */
-fun neuColorScheme(dark: Boolean = false): androidx.compose.material3.ColorScheme =
-    if (dark) neuDarkScheme() else neuLightScheme()
+fun neuColorScheme(
+    dark: Boolean = false,
+    amoled: Boolean = false,
+    liquidGlass: Boolean = false,
+    legacyScheme: androidx.compose.material3.ColorScheme? = null,
+): androidx.compose.material3.ColorScheme {
+    var scheme = if (dark) neuDarkScheme() else neuLightScheme()
+    if (legacyScheme != null) {
+        scheme = scheme.copy(
+            background = legacyScheme.background,
+            onBackground = legacyScheme.onBackground,
+            surface = legacyScheme.surface,
+            onSurface = legacyScheme.onSurface,
+            surfaceVariant = legacyScheme.surfaceVariant,
+            onSurfaceVariant = legacyScheme.onSurfaceVariant,
+            surfaceContainerLowest = legacyScheme.surfaceContainerLowest,
+            surfaceContainerLow = legacyScheme.surfaceContainerLow,
+            surfaceContainer = legacyScheme.surfaceContainer,
+            surfaceContainerHigh = legacyScheme.surfaceContainerHigh,
+            surfaceContainerHighest = legacyScheme.surfaceContainerHighest,
+            outline = legacyScheme.outline,
+            outlineVariant = legacyScheme.outlineVariant,
+        )
+    }
+    if (dark && amoled) {
+        scheme = scheme.copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceVariant = Color(0xFF0A0A0A),
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color.Black,
+            surfaceContainer = Color(0xFF050505),
+            surfaceContainerHigh = Color(0xFF0A0A0A),
+            surfaceContainerHighest = Color(0xFF101012),
+        )
+    }
+    if (liquidGlass) {
+        // Translucent containers so Liquid Glass chrome/cards actually read as
+        // glass over the neumorphic background instead of opaque slabs.
+        scheme = scheme.copy(
+            surfaceContainerLow = scheme.surfaceContainerLow.copy(alpha = 0.72f),
+            surfaceContainer = scheme.surfaceContainer.copy(alpha = 0.78f),
+            surfaceContainerHigh = scheme.surfaceContainerHigh.copy(alpha = 0.82f),
+            surfaceContainerHighest = scheme.surfaceContainerHighest.copy(alpha = 0.86f),
+        )
+    }
+    return scheme
+}
+
+/**
+ * Single precedence point for Nexa vs upstream colour settings:
+ * 1. Nexa Signature Theme ON  -> neumorphic palette + lime (dark) accent.
+ *    Dynamic Color / accent presets / Dynamic Now Playing are suppressed
+ *    (the settings UI already turns Signature off when those are picked).
+ *    AMOLED still forces pure-black surfaces; Legacy Colours still swaps
+ *    surface/background/text tones to the upstream Material You tones.
+ * 2. Signature OFF -> the fully resolved upstream scheme is used as-is
+ *    (Dynamic Color, manual accent, monochrome, AMOLED, legacy colours and
+ *    Dynamic Now Playing all apply), and neumorphic surfaces derive from it.
+ */
+fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.material3.ColorScheme {
+    val base = if (isDark) state.darkColorScheme else state.lightColorScheme
+    return if (state.isLastWaveTheme) {
+        val accent = if (isDark) NeuColors.Lime else base.primary
+        val legacy = if (state.useLegacyColors) base else null
+        NeuColors.applyMode(isDark, accent, amoled = state.amoled, legacyScheme = legacy)
+        neuColorScheme(isDark, amoled = state.amoled, liquidGlass = state.liquidGlass, legacyScheme = legacy)
+    } else {
+        NeuColors.applyFromScheme(base, isDark)
+        base
+    }
+}
+
+/** Player palette snapshot; Clear Glass provides a white-on-artwork variant. */
+data class NeuPalette(
+    val accent: Color,
+    val onAccent: Color,
+    val surface: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+) {
+    val accentSoft: Color get() = androidx.compose.ui.graphics.lerp(accent, surface, 0.72f)
+}
+
+val LocalNeuPalette = staticCompositionLocalOf<NeuPalette?> { null }
+
+@Composable
+fun neuPalette(): NeuPalette = LocalNeuPalette.current ?: NeuPalette(
+    accent = NeuColors.Accent,
+    onAccent = NeuColors.OnAccent,
+    surface = NeuColors.Surface,
+    textPrimary = NeuColors.TextPrimary,
+    textSecondary = NeuColors.TextSecondary,
+)
 
 /** Night theme: pure black with lime (#B9F500) highlights. */
 private fun neuDarkScheme() = androidx.compose.material3.darkColorScheme(

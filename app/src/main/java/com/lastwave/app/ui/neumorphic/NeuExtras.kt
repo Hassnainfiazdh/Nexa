@@ -35,7 +35,14 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Plain raised slider (volume). value 0..1. */
 @Composable
-fun NeuSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier) {
+fun NeuSlider(
+    value: Float,
+    onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    glass: Boolean = false,
+    clear: Boolean = false,
+) {
+    val palette = neuPalette()
     var w by remember { mutableStateOf(1) }
     Box(
         modifier.height(28.dp).onSizeChanged { w = it.width.coerceAtLeast(1) }
@@ -43,13 +50,16 @@ fun NeuSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modi
             .pointerInput(Unit) { detectDragGestures { c, _ -> onChange((c.position.x / w).coerceIn(0f, 1f)) } },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(NeuColors.AccentSoft))
-        Box(Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).height(4.dp).clip(RoundedCornerShape(2.dp)).background(NeuColors.Accent))
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (clear) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f) else palette.accentSoft))
+        Box(Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).height(4.dp).clip(RoundedCornerShape(2.dp)).background(palette.accent))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             Box(
                 Modifier.offset(x = (maxWidth - 16.dp) * value.coerceIn(0f, 1f)).size(16.dp)
-                    .neuRaised(CircleShape, 4.dp).background(NeuColors.Surface, CircleShape)
-                    .padding(4.dp).background(NeuColors.Accent, CircleShape),
+                    .then(
+                        if (glass) Modifier.clearGlass(CircleShape, forceDark = clear, strong = true)
+                        else Modifier.neuRaised(CircleShape, 4.dp).background(NeuColors.Surface, CircleShape),
+                    )
+                    .padding(4.dp).background(palette.accent, CircleShape),
             )
         }
     }
@@ -57,40 +67,47 @@ fun NeuSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modi
 
 /** Lyrics button, sleep-timer button (tap cycles off/15/30/60 min) and volume slider. */
 @Composable
-fun NeuSecondaryRow(state: MusicPlayerState, player: MusicPlayer, onLyrics: () -> Unit) {
+fun NeuSecondaryRow(
+    state: MusicPlayerState,
+    player: MusicPlayer,
+    onLyrics: () -> Unit,
+    glass: Boolean = false,
+    clear: Boolean = false,
+) {
+    val palette = neuPalette()
     val remainingMin = state.sleepTimerRemainingMs?.let { ((it + 59_999L) / 60_000L).toInt() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.height(40.dp).neuRaised(RoundedCornerShape(20.dp), 6.dp).clip(RoundedCornerShape(20.dp))
+            Modifier.height(40.dp).then(if (glass) Modifier.clearGlass(RoundedCornerShape(20.dp), forceDark = clear) else Modifier.neuRaised(RoundedCornerShape(20.dp), 6.dp)).clip(RoundedCornerShape(20.dp))
                 .clickable(onClick = onLyrics).padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Lyrics, "Lyrics", tint = NeuColors.TextSecondary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Lyrics, "Lyrics", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Lyrics", fontSize = 12.sp, color = NeuColors.TextSecondary)
+                Text("Lyrics", fontSize = 12.sp, color = palette.textSecondary)
             }
         }
         Spacer(Modifier.width(12.dp))
         Box(
-            Modifier.height(40.dp).neuRaised(RoundedCornerShape(20.dp), 6.dp).clip(RoundedCornerShape(20.dp))
+            Modifier.height(40.dp).then(if (glass) Modifier.clearGlass(RoundedCornerShape(20.dp), forceDark = clear) else Modifier.neuRaised(RoundedCornerShape(20.dp), 6.dp)).clip(RoundedCornerShape(20.dp))
                 .clickable { player.cycleSleepTimer() }.padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Timer, "Sleep timer",
-                    tint = if (remainingMin != null) NeuColors.Accent else NeuColors.TextSecondary,
+                    tint = if (remainingMin != null) palette.accent else palette.textSecondary,
                     modifier = Modifier.size(18.dp))
                 if (remainingMin != null) {
                     Spacer(Modifier.width(4.dp))
-                    Text("${remainingMin}m", fontSize = 12.sp, color = NeuColors.Accent)
+                    Text("${remainingMin}m", fontSize = 12.sp, color = palette.accent)
                 }
             }
         }
         Spacer(Modifier.width(12.dp))
-        Icon(Icons.Filled.VolumeUp, "Volume", tint = NeuColors.TextSecondary, modifier = Modifier.size(18.dp))
+        Icon(Icons.Filled.VolumeUp, "Volume", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        NeuSlider(state.appVolume, { player.setAppVolume(it) }, Modifier.weight(1f))
+        NeuSlider(state.appVolume, { player.setAppVolume(it) }, Modifier.weight(1f), glass = glass, clear = clear)
     }
 }
 
@@ -103,18 +120,23 @@ fun NeuLyricsView(
     lyrics: LyricsUiState,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    glass: Boolean = false,
+    clear: Boolean = false,
 ) {
+    val palette = neuPalette()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(44.dp).neuRaised(CircleShape, 7.dp).clip(CircleShape).clickable(onClick = onBack),
+                Modifier.size(44.dp)
+                    .then(if (glass) Modifier.clearGlass(CircleShape, forceDark = clear) else Modifier.neuRaised(CircleShape, 7.dp))
+                    .clip(CircleShape).clickable(onClick = onBack),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Close, "Close", tint = NeuColors.TextSecondary, modifier = Modifier.size(18.dp)) }
+            ) { Icon(Icons.Filled.Close, "Close", tint = palette.textSecondary, modifier = Modifier.size(18.dp)) }
             Column(Modifier.weight(1f)) {
                 Text(state.current?.title.orEmpty(), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    fontSize = 14.sp, fontWeight = FontWeight.Medium, color = NeuColors.TextPrimary, maxLines = 1)
+                    fontSize = 14.sp, fontWeight = FontWeight.Medium, color = palette.textPrimary, maxLines = 1)
                 Text(state.current?.artist.orEmpty(), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    fontSize = 11.sp, color = NeuColors.TextSecondary, maxLines = 1)
+                    fontSize = 11.sp, color = palette.textSecondary, maxLines = 1)
             }
             Spacer(Modifier.size(44.dp))
         }
@@ -134,7 +156,7 @@ fun NeuLyricsView(
                                 textAlign = TextAlign.Center,
                                 fontSize = if (cur) 22.sp else 17.sp,
                                 fontWeight = if (cur) FontWeight.Bold else FontWeight.Normal,
-                                color = if (cur) NeuColors.Accent else NeuColors.TextSecondary,
+                                color = if (cur) palette.accent else palette.textSecondary,
                             )
                         }
                     }
@@ -142,28 +164,29 @@ fun NeuLyricsView(
                     val text = lyrics.plainLyrics ?: lyrics.lines.joinToString("\n") { it.text }
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 17.sp,
-                            lineHeight = 28.sp, color = NeuColors.TextPrimary)
+                            lineHeight = 28.sp, color = palette.textPrimary)
                     }
                 }
             }
-            LyricsUiState.Loading -> Msg("Loading lyrics...", null)
-            is LyricsUiState.Error -> Msg("Couldn't load lyrics", onRetry)
-            else -> Msg("No lyrics found", onRetry)
+            LyricsUiState.Loading -> Msg("Loading lyrics...", null, glass, clear)
+            is LyricsUiState.Error -> Msg("Couldn't load lyrics", onRetry, glass, clear)
+            else -> Msg("No lyrics found", onRetry, glass, clear)
         }
     }
 }
 
 @Composable
-private fun Msg(text: String, onRetry: (() -> Unit)?) {
+private fun Msg(text: String, onRetry: (() -> Unit)?, glass: Boolean = false, clear: Boolean = false) {
+    val palette = neuPalette()
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(text, fontSize = 15.sp, color = NeuColors.TextSecondary)
+        Text(text, fontSize = 15.sp, color = palette.textSecondary)
         if (onRetry != null) {
             Spacer(Modifier.height(14.dp))
             Box(
                 Modifier.height(40.dp).neuRaised(RoundedCornerShape(20.dp), 6.dp).clip(RoundedCornerShape(20.dp))
                     .clickable(onClick = onRetry).padding(horizontal = 18.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("Retry", fontSize = 13.sp, color = NeuColors.Accent) }
+            ) { Text("Retry", fontSize = 13.sp, color = palette.accent) }
         }
     }
 }

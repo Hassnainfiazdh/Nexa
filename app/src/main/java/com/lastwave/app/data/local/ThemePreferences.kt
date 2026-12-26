@@ -21,6 +21,20 @@ enum class AccentMode(val storageValue: String) {
     }
 }
 
+/** Expanded-player chrome. NEUMORPHIC is Nexa's signature raised-surface player;
+ *  CLEAR_GLASS is the iOS 27-style translucent glass player. Explicitly choosing
+ *  CLEAR_GLASS implies glass materials in the player even if the app-wide
+ *  Liquid Glass toggle is off (unsupported devices get a translucent fallback). */
+enum class PlayerTheme(val storageValue: String) {
+    NEUMORPHIC("neumorphic"),
+    CLEAR_GLASS("clear_glass");
+
+    companion object {
+        fun fromStorage(value: String?): PlayerTheme =
+            entries.firstOrNull { it.storageValue == value } ?: NEUMORPHIC
+    }
+}
+
 enum class ThemeMode(val storageValue: String) {
     SYSTEM("system"),
     LIGHT("light"),
@@ -50,6 +64,7 @@ data class ThemePrefs(
     val lastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = false,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    val playerTheme: PlayerTheme = PlayerTheme.NEUMORPHIC,
 )
 
 @Singleton
@@ -69,6 +84,7 @@ class ThemePreferences @Inject constructor(
         val LASTWAVE_THEME = booleanPreferencesKey("lw_lastwave_theme")
         val USE_LEGACY_COLORS = booleanPreferencesKey("lw_useLegacyColors")
         val APP_ICON = stringPreferencesKey("lw_app_icon")
+        val PLAYER_THEME = stringPreferencesKey("nexa_player_theme")
     }
 
     val prefs: Flow<ThemePrefs> = dataStore.data
@@ -87,6 +103,7 @@ class ThemePreferences @Inject constructor(
                 lastWaveTheme = p.readSafely(Keys.LASTWAVE_THEME) ?: false,
                 useLegacyColors = p.readSafely(Keys.USE_LEGACY_COLORS) ?: false,
                 appIcon = AppIcon.fromId(p.readSafely(Keys.APP_ICON)),
+                playerTheme = PlayerTheme.fromStorage(p.readSafely(Keys.PLAYER_THEME)),
             )
         }
 
@@ -145,6 +162,10 @@ class ThemePreferences @Inject constructor(
                 it[Keys.ACCENT_MODE] = AccentMode.MANUAL.storageValue
             }
         }
+    }
+
+    suspend fun setPlayerTheme(theme: PlayerTheme) {
+        dataStore.edit { it[Keys.PLAYER_THEME] = theme.storageValue }
     }
 
     suspend fun setAppIcon(icon: AppIcon) {

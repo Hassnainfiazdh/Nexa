@@ -600,6 +600,23 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "appearance.player_theme",
+                    title = "Clear Glass Player",
+                    subtitle = "iOS 27-style translucent glass player over blurred artwork. Off = Neumorphic player",
+                    keywords = listOf(
+                        "clear glass", "glass player", "ios 27", "ios glass", "player theme",
+                        "neumorphic", "frosted player", "translucent player"
+                    ),
+                    icon = Icons.Filled.BubbleChart,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.APPEARANCE,
+                    section = "Appearance",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.md3_nav_bar",
                     title = "Material 3 Navigation Bar",
                     subtitle = "Compact floating dock with a label beside the selected icon",

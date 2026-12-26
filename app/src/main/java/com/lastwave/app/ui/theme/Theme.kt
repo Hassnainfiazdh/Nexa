@@ -101,9 +101,11 @@ fun LastWaveTheme(
     // ThemeRepository resolves the scheme (now-playing artwork, else wallpaper
     // Monet on S+), so the UI, widgets and notification agree. Animated so
     // the theme glides between songs instead of jumping.
-    val neuAccent = if (isDark) com.lastwave.app.ui.neumorphic.NeuColors.Lime else themeState.lightColorScheme.primary
-    com.lastwave.app.ui.neumorphic.NeuColors.applyMode(isDark, neuAccent)
-    val activeColorScheme = com.lastwave.app.ui.neumorphic.neuColorScheme(isDark)
+    // Nexa: explicit colour precedence (Signature vs Dynamic/accent/AMOLED/
+    // legacy/now-playing) lives in applyNexaTheme; see NeuStyle.kt.
+    val activeColorScheme = animateColorScheme(
+        com.lastwave.app.ui.neumorphic.applyNexaTheme(themeState, isDark),
+    )
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -166,6 +168,7 @@ fun LastWaveTheme(
                 LocalFontFamilyResolver provides fontResolver,
                 LocalHapticFeedback provides appHaptics,
                 LocalLiquidGlass provides themeState.liquidGlass,
+                com.lastwave.app.ui.neumorphic.LocalPlayerTheme provides themeState.playerTheme,
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
                 LocalUseBoldFont provides themeState.useBoldFont,

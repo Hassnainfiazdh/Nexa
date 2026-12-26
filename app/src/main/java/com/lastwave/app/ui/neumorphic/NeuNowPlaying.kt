@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.neumorphic
 
+import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,23 +24,39 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.data.local.PlayerTheme
+import com.lastwave.app.data.local.SeekbarStyle
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.ArtworkImage
+import com.lastwave.app.ui.player.BlurTransformation
+import com.lastwave.app.ui.player.WaveformSlider
+import com.lastwave.app.ui.player.WavyProgressTrack
+import com.lastwave.app.ui.player.rememberScrubHaptics
+import com.lastwave.app.ui.theme.LocalIsDarkTheme
+import com.lastwave.app.ui.theme.LocalLiquidGlass
+import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
+import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import kotlinx.coroutines.flow.StateFlow
 
 private fun fmt(ms: Long): String {
@@ -48,10 +65,21 @@ private fun fmt(ms: Long): String {
 }
 
 /**
- * Neumorphic replacement for the expanded player. Two views, like the reference:
- * "Playing Now" (big artwork + transport) and the track list (queue) with a small artwork header.
- * All playback goes through the existing [MusicPlayer], so streaming, Last.fm scrobbling,
- * lossless, lyrics fetching etc. are untouched.
+ * Nexa replacement for the expanded player. Two views: "Playing Now" (big
+ * artwork + transport) and the track list (queue) with a small artwork header.
+ *
+ * Player chrome precedence:
+ * - [PlayerTheme.CLEAR_GLASS]: iOS 27-style clear glass over a blurred
+ *   album-art backdrop (implies glass materials even if the app-wide Liquid
+ *   Glass toggle is off; unsupported devices get the translucent fallback in
+ *   [clearGlass]).
+ * - Liquid Glass toggle ON: neumorphic layout/background, but controls,
+ *   pills and seekbar thumb become glass capsules.
+ * - Otherwise: classic opaque neumorphic surfaces.
+ *
+ * [seekbarStyle] (Settings > Appearance > Experimental) is honoured in all
+ * three chromes, reusing LastWave's own Wavy/Waveform implementations.
+ * All playback goes through the existing [MusicPlayer].
  */
 @Composable
 fun NeuNowPlaying(
@@ -63,55 +91,164 @@ fun NeuNowPlaying(
     onCollapse: () -> Unit,
     lyricsState: com.lastwave.app.ui.player.LyricsUiState = com.lastwave.app.ui.player.LyricsUiState.Idle,
     onRetryLyrics: () -> Unit = {},
+    seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
+    playerTheme: PlayerTheme = LocalPlayerTheme.current,
 ) {
     var showList by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(NeuBackground)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 12.dp),
+    val clear = playerTheme == PlayerTheme.CLEAR_GLASS
+    val liquid = LocalLiquidGlass.current
+    val glass = clear || liquid
+    val isDark = LocalIsDarkTheme.current
+    // Sibling backdrop: captures only the background layer below, never the
+    // controls that sample it (same pattern as stock FullPlayer).
+    val backdrop = rememberLayerBackdrop()
+    val palette = if (clear) {
+        NeuPalette(
+            accent = NeuColors.Accent,
+            onAccent = NeuColors.OnAccent,
+            surface = Color.White,
+            textPrimary = Color.White,
+            textSecondary = Color.White.copy(alpha = 0.72f),
+        )
+    } else {
+        null
+    }
+    CompositionLocalProvider(
+        LocalNeuPalette provides palette,
+        LocalLiquidGlass provides glass,
+        LocalLiquidGlassBackdrop provides if (glass) backdrop else null,
+        LocalIsDarkTheme provides if (clear) true else isDark,
     ) {
-        if (showLyrics) NeuLyricsView(state, progressState, player, lyricsState, onRetryLyrics, onBack = { showLyrics = false }) else AnimatedContent(
-            targetState = showList,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "neu-view",
-        ) { list ->
-            if (!list) {
-                PlayingNowView(state, progressState, player, onBack = onCollapse, onMenu = { showList = true }, isLiked = isLiked, onToggleLiked = onToggleLiked, onLyrics = { showLyrics = true })
-            } else {
-                TrackListView(state, player, isLiked, onToggleLiked, onBack = { showList = false })
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .liquidGlassSource(if (glass) backdrop else null),
+            ) {
+                if (clear) {
+                    ClearGlassBackdrop(state.current)
+                } else {
+                    Box(Modifier.fillMaxSize().background(NeuBackground))
+                }
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 22.dp, vertical = 12.dp),
+            ) {
+                if (showLyrics) {
+                    NeuLyricsView(
+                        state, progressState, player, lyricsState, onRetryLyrics,
+                        onBack = { showLyrics = false }, glass = glass, clear = clear,
+                    )
+                } else AnimatedContent(
+                    targetState = showList,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "neu-view",
+                ) { list ->
+                    if (!list) {
+                        PlayingNowView(
+                            state, progressState, player,
+                            onBack = onCollapse, onMenu = { showList = true },
+                            isLiked = isLiked, onToggleLiked = onToggleLiked,
+                            onLyrics = { showLyrics = true },
+                            seekbarStyle = seekbarStyle, glass = glass, clear = clear,
+                        )
+                    } else {
+                        TrackListView(state, player, isLiked, onToggleLiked, onBack = { showList = false }, glass = glass, clear = clear)
+                    }
+                }
             }
         }
     }
 }
 
+/** Blurred album-art backdrop + scrims for the Clear Glass player. */
 @Composable
-private fun NeuIconButton(
-    icon: ImageVector,
-    desc: String,
-    size: androidx.compose.ui.unit.Dp = 44.dp,
-    tint: Color = NeuColors.TextSecondary,
-    onClick: () -> Unit,
-) {
-    Box(
-        Modifier
-            .size(size)
-            .neuRaised(CircleShape, elevation = 7.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, desc, tint = tint, modifier = Modifier.size(size * 0.42f))
+private fun ClearGlassBackdrop(track: PlayableTrack?) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (track != null) {
+            ArtworkImage(
+                name = track.title,
+                artist = track.artist,
+                embeddedUrl = track.artworkUrl,
+                fallbackIcon = Icons.Filled.MusicNote,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.35f
+                        scaleY = 1.35f
+                        alpha = 0.92f
+                    }
+                    .then(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Modifier.blur(48.dp)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                decodeSizePx = 200,
+                // Pre-Android 12 has no RenderEffect blur; Coil-side blur keeps
+                // the backdrop frosted instead of a sharp cover behind glass.
+                transformations = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    listOf(BlurTransformation(radius = 25, maxDimension = 100))
+                } else {
+                    emptyList()
+                },
+            )
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = 0.22f),
+                        Color.Black.copy(alpha = 0.38f),
+                        Color.Black.copy(alpha = 0.62f),
+                    ),
+                ),
+            ),
+        )
     }
 }
 
 @Composable
-private fun TopBar(title: String, onBack: () -> Unit, onMenu: (() -> Unit)?) {
+internal fun NeuIconButton(
+    icon: ImageVector,
+    desc: String,
+    size: androidx.compose.ui.unit.Dp = 44.dp,
+    tint: Color? = null,
+    glass: Boolean = false,
+    clear: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val palette = neuPalette()
+    val haptics = LocalHapticFeedback.current
+    Box(
+        Modifier
+            .size(size)
+            .then(
+                if (glass) Modifier.clearGlass(CircleShape, forceDark = clear)
+                else Modifier.neuRaised(CircleShape, elevation = 7.dp),
+            )
+            .clip(CircleShape)
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, desc, tint = tint ?: palette.textSecondary, modifier = Modifier.size(size * 0.42f))
+    }
+}
+
+@Composable
+private fun TopBar(title: String, onBack: () -> Unit, onMenu: (() -> Unit)?, glass: Boolean, clear: Boolean) {
+    val palette = neuPalette()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        NeuIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack)
+        NeuIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", glass = glass, clear = clear, onClick = onBack)
         Text(
             title,
             Modifier.weight(1f),
@@ -119,9 +256,9 @@ private fun TopBar(title: String, onBack: () -> Unit, onMenu: (() -> Unit)?) {
             fontSize = 11.sp,
             letterSpacing = 1.4.sp,
             fontWeight = FontWeight.Medium,
-            color = NeuColors.TextSecondary,
+            color = palette.textSecondary,
         )
-        if (onMenu != null) NeuIconButton(Icons.Filled.Menu, "Track list", onClick = onMenu)
+        if (onMenu != null) NeuIconButton(Icons.Filled.Menu, "Track list", glass = glass, clear = clear, onClick = onMenu)
         else Spacer(Modifier.size(44.dp))
     }
 }
@@ -136,50 +273,96 @@ private fun PlayingNowView(
     isLiked: Boolean,
     onToggleLiked: () -> Unit,
     onLyrics: () -> Unit,
+    seekbarStyle: SeekbarStyle,
+    glass: Boolean,
+    clear: Boolean,
 ) {
+    val palette = neuPalette()
     val track = state.current
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TopBar("PLAYING NOW", onBack, onMenu)
+        TopBar("PLAYING NOW", onBack, onMenu, glass, clear)
         Spacer(Modifier.weight(0.6f))
-        Artwork(track, size = 220.dp)
+        Artwork(track, size = 220.dp, glass = glass, clear = clear)
         Spacer(Modifier.height(30.dp))
         Text(
             track?.title ?: "Nothing playing",
             fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
-            color = NeuColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             track?.artist.orEmpty(),
-            fontSize = 13.sp, color = NeuColors.TextSecondary,
+            fontSize = 13.sp, color = palette.textSecondary,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(28.dp))
-        NeuSeekBar(progressState, onSeek = { player.seekTo(it) })
+        NeuSeekBar(
+            progressState,
+            onSeek = { player.seekTo(it) },
+            style = seekbarStyle,
+            isPlaying = state.isPlaying,
+            glass = glass,
+            clear = clear,
+        )
         Spacer(Modifier.height(18.dp))
-        NeuActionRow(state, player, isLiked, onToggleLiked, onBack)
+        NeuActionRow(state, player, isLiked, onToggleLiked, onBack, glass = glass, clear = clear)
         Spacer(Modifier.height(12.dp))
-        NeuSecondaryRow(state, player, onLyrics)
+        NeuSecondaryRow(state, player, onLyrics, glass = glass, clear = clear)
         Spacer(Modifier.weight(0.5f))
-        Transport(state, player)
+        Transport(state, player, glass = glass, clear = clear)
         Spacer(Modifier.weight(0.7f))
     }
 }
 
 @Composable
-private fun Artwork(track: PlayableTrack?, size: androidx.compose.ui.unit.Dp) {
+private fun Artwork(track: PlayableTrack?, size: androidx.compose.ui.unit.Dp, glass: Boolean, clear: Boolean) {
+    val palette = neuPalette()
+    if (clear) {
+        // Floating rounded-square cover in a clear-glass frame (iOS 27 style).
+        val frame = RoundedCornerShape(34.dp)
+        Box(
+            Modifier
+                .size(size + 24.dp)
+                .clearGlass(frame, forceDark = true, strong = true)
+                .padding(12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(size)
+                    .clip(RoundedCornerShape(24.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(24.dp)),
+            ) {
+                if (track != null) {
+                    ArtworkImage(
+                        name = track.title,
+                        artist = track.artist,
+                        embeddedUrl = track.artworkUrl,
+                        fallbackIcon = Icons.Filled.MusicNote,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Box(Modifier.fillMaxSize().background(palette.accentSoft))
+                }
+            }
+        }
+        return
+    }
     Box(
         Modifier
             .size(size + 28.dp)
-            .neuRaised(CircleShape, elevation = (size.value / 12).dp),
+            .then(
+                if (glass) Modifier.clearGlass(CircleShape, strong = true)
+                else Modifier.neuRaised(CircleShape, elevation = (size.value / 12).dp),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
                 .size(size)
                 .clip(CircleShape)
-                .border(3.dp, NeuColors.Surface, CircleShape),
+                .border(3.dp, if (glass) Color.White.copy(alpha = 0.35f) else NeuColors.Surface, CircleShape),
         ) {
             if (track != null) {
                 ArtworkImage(
@@ -190,83 +373,201 @@ private fun Artwork(track: PlayableTrack?, size: androidx.compose.ui.unit.Dp) {
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                Box(Modifier.fillMaxSize().background(NeuColors.AccentSoft))
+                Box(Modifier.fillMaxSize().background(palette.accentSoft))
             }
         }
     }
 }
 
 @Composable
-private fun Transport(state: MusicPlayerState, player: MusicPlayer) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NeuIconButton(Icons.Filled.FastRewind, "Previous", size = 62.dp) { player.previous() }
+private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boolean, clear: Boolean) {
+    val palette = neuPalette()
+    val haptics = LocalHapticFeedback.current
+    val playButton: @Composable () -> Unit = {
         Box(
             Modifier
                 .size(80.dp)
-                .neuRaised(CircleShape, elevation = 9.dp, fill = NeuColors.Accent)
+                .then(
+                    if (glass) Modifier.clearGlass(CircleShape, forceDark = clear, strong = true)
+                    else Modifier.neuRaised(CircleShape, elevation = 9.dp, fill = palette.accent),
+                )
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(NeuColors.Accent, androidx.compose.ui.graphics.Color.White, 0.25f), NeuColors.Accent)))
-                .clickable { player.togglePlayPause() },
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            lerp(palette.accent, Color.White, 0.25f).copy(alpha = if (glass) 0.88f else 1f),
+                            palette.accent.copy(alpha = if (glass) 0.82f else 1f),
+                        ),
+                    ),
+                )
+                .border(1.dp, Color.White.copy(alpha = if (glass) 0.45f else 0f), CircleShape)
+                .clickable {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    player.togglePlayPause()
+                },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                "Play/Pause", tint = NeuColors.OnAccent, modifier = Modifier.size(32.dp),
+                "Play/Pause", tint = palette.onAccent, modifier = Modifier.size(32.dp),
             )
         }
-        NeuIconButton(Icons.Filled.FastForward, "Next", size = 62.dp) { player.next() }
+    }
+    if (glass) {
+        // Floating glass capsule hosting the transport controls.
+        Row(
+            Modifier
+                .clearGlass(RoundedCornerShape(48.dp), forceDark = clear, strong = clear)
+                .padding(horizontal = 22.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(30.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NeuIconButton(Icons.Filled.FastRewind, "Previous", size = 62.dp, glass = true, clear = clear) { player.previous() }
+            playButton()
+            NeuIconButton(Icons.Filled.FastForward, "Next", size = 62.dp, glass = true, clear = clear) { player.next() }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NeuIconButton(Icons.Filled.FastRewind, "Previous", size = 62.dp) { player.previous() }
+            playButton()
+            NeuIconButton(Icons.Filled.FastForward, "Next", size = 62.dp) { player.next() }
+        }
     }
 }
 
-/** Thin track with a raised round thumb, like the reference. Commits the seek on release. */
+/**
+ * Seekbar honouring Settings > Seekbar Style in every player chrome.
+ * DEFAULT keeps the thin neumorphic track (glass thumb when glass is on);
+ * WAVY and WAVEFORM reuse LastWave's stock animated implementations
+ * (WavyProgressTrack / WaveformSlider — the waveform is the stock
+ * liquid-wave style, not per-track audio data). Tap/drag seeking, time
+ * labels and scrub haptics (gated by the Haptic Feedback setting through
+ * LocalHapticFeedback) behave the same in all three styles.
+ */
 @Composable
-private fun NeuSeekBar(progressState: StateFlow<PlaybackProgressState>, onSeek: (Long) -> Unit) {
+private fun NeuSeekBar(
+    progressState: StateFlow<PlaybackProgressState>,
+    onSeek: (Long) -> Unit,
+    style: SeekbarStyle = SeekbarStyle.DEFAULT,
+    isPlaying: Boolean = false,
+    glass: Boolean = false,
+    clear: Boolean = false,
+) {
+    val palette = neuPalette()
     val progress by progressState.collectAsStateWithLifecycle()
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var widthPx by remember { mutableStateOf(1) }
     val dur = progress.durationMs.coerceAtLeast(1L)
     val fraction = dragFraction ?: (progress.positionMs.toFloat() / dur).coerceIn(0f, 1f)
+    val scrubHaptics = rememberScrubHaptics()
+    val secondary = lerp(palette.accent, Color.White, 0.35f)
+    val tertiary = lerp(palette.accent, palette.textSecondary, 0.45f)
 
     Column(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(28.dp)
-                .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
-                .pointerInput(dur) {
-                    detectTapGestures { o -> onSeek((o.x / widthPx).coerceIn(0f, 1f).times(dur).toLong()) }
-                }
-                .pointerInput(dur) {
-                    detectDragGestures(
-                        onDragStart = { o -> dragFraction = (o.x / widthPx).coerceIn(0f, 1f) },
-                        onDrag = { c, _ -> dragFraction = (c.position.x / widthPx).coerceIn(0f, 1f) },
-                        onDragEnd = { dragFraction?.let { onSeek((it * dur).toLong()) }; dragFraction = null },
-                        onDragCancel = { dragFraction = null },
-                    )
+        when (style) {
+            SeekbarStyle.WAVEFORM -> WaveformSlider(
+                value = fraction,
+                valueRange = 0f..1f,
+                onValueChange = {
+                    scrubHaptics.onScrub(it)
+                    dragFraction = it
                 },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(NeuColors.AccentSoft))
-            Box(Modifier.fillMaxWidth(fraction).height(4.dp).clip(RoundedCornerShape(2.dp)).background(NeuColors.Accent))
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                Box(
-                    Modifier
-                        .offset(x = (maxWidth - 16.dp) * fraction)
-                        .size(16.dp)
-                        .neuRaised(CircleShape, elevation = 4.dp)
-                        .background(NeuColors.Surface, CircleShape)
-                        .padding(4.dp)
-                        .background(NeuColors.Accent, CircleShape),
-                )
+                onValueChangeFinished = {
+                    scrubHaptics.onRelease()
+                    dragFraction?.let { onSeek((it * dur).toLong()) }
+                    dragFraction = null
+                },
+                isPlaying = isPlaying,
+                primaryColor = palette.accent,
+                secondaryColor = secondary,
+                tertiaryColor = tertiary,
+                isTranslucent = glass,
+                inactiveColor = palette.textSecondary.copy(alpha = 0.35f),
+                thumbColor = palette.accent,
+                trackHeight = 44.dp,
+                enabled = progress.durationMs > 0L,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SeekbarStyle.WAVY, SeekbarStyle.DEFAULT -> Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(if (style == SeekbarStyle.WAVY) 44.dp else 28.dp)
+                    .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
+                    .pointerInput(dur) {
+                        detectTapGestures { o ->
+                            val f = (o.x / widthPx).coerceIn(0f, 1f)
+                            scrubHaptics.onScrub(f)
+                            scrubHaptics.onRelease()
+                            onSeek((f * dur).toLong())
+                        }
+                    }
+                    .pointerInput(dur) {
+                        detectDragGestures(
+                            onDragStart = { o ->
+                                dragFraction = (o.x / widthPx).coerceIn(0f, 1f)
+                                dragFraction?.let { scrubHaptics.onScrub(it) }
+                            },
+                            onDrag = { c, _ ->
+                                dragFraction = (c.position.x / widthPx).coerceIn(0f, 1f)
+                                dragFraction?.let { scrubHaptics.onScrub(it) }
+                            },
+                            onDragEnd = {
+                                scrubHaptics.onRelease()
+                                dragFraction?.let { onSeek((it * dur).toLong()) }
+                                dragFraction = null
+                            },
+                            onDragCancel = {
+                                scrubHaptics.onRelease()
+                                dragFraction = null
+                            },
+                        )
+                    },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (style == SeekbarStyle.WAVY) {
+                    WavyProgressTrack(
+                        fraction = { fraction },
+                        isPlaying = isPlaying,
+                        dragging = dragFraction != null,
+                        isTranslucent = glass,
+                        primaryColor = palette.accent,
+                        secondaryColor = secondary,
+                        tertiaryColor = tertiary,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Box(
+                        Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
+                            .background(if (clear) Color.White.copy(alpha = 0.28f) else palette.accentSoft),
+                    )
+                    Box(
+                        Modifier.fillMaxWidth(fraction).height(4.dp).clip(RoundedCornerShape(2.dp))
+                            .background(palette.accent),
+                    )
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        Box(
+                            Modifier
+                                .offset(x = (maxWidth - 16.dp) * fraction)
+                                .size(16.dp)
+                                .then(
+                                    if (glass) Modifier.clearGlass(CircleShape, forceDark = clear, strong = true)
+                                    else Modifier.neuRaised(CircleShape, elevation = 4.dp)
+                                        .background(NeuColors.Surface, CircleShape),
+                                )
+                                .padding(4.dp)
+                                .background(palette.accent, CircleShape),
+                        )
+                    }
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(fmt((fraction * dur).toLong()), fontSize = 10.sp, color = NeuColors.TextSecondary)
-            Text(fmt(progress.durationMs), fontSize = 10.sp, color = NeuColors.TextSecondary)
+            Text(fmt((fraction * dur).toLong()), fontSize = 10.sp, color = palette.textSecondary)
+            Text(fmt(progress.durationMs), fontSize = 10.sp, color = palette.textSecondary)
         }
     }
 }
@@ -278,9 +579,12 @@ private fun TrackListView(
     isLiked: Boolean,
     onToggleLiked: () -> Unit,
     onBack: () -> Unit,
+    glass: Boolean,
+    clear: Boolean,
 ) {
+    val palette = neuPalette()
     Column(Modifier.fillMaxSize()) {
-        TopBar(state.sourceLabel.uppercase(), onBack, onMenu = null)
+        TopBar(state.sourceLabel.uppercase(), onBack, onMenu = null, glass = glass, clear = clear)
         Spacer(Modifier.height(16.dp))
         Row(
             Modifier.fillMaxWidth(),
@@ -289,11 +593,12 @@ private fun TrackListView(
         ) {
             NeuIconButton(
                 if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Like",
-                size = 40.dp, tint = if (isLiked) NeuColors.Accent else NeuColors.TextSecondary,
+                size = 40.dp, tint = if (isLiked) palette.accent else palette.textSecondary,
+                glass = glass, clear = clear,
                 onClick = onToggleLiked,
             )
-            Artwork(state.current, size = 110.dp)
-            NeuIconButton(Icons.Filled.MoreHoriz, "More", size = 40.dp) { }
+            Artwork(state.current, size = 110.dp, glass = glass, clear = clear)
+            NeuIconButton(Icons.Filled.MoreHoriz, "More", size = 40.dp, glass = glass, clear = clear) { }
         }
         Spacer(Modifier.height(20.dp))
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -302,7 +607,13 @@ private fun TrackListView(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .then(if (active) Modifier.neuInset(RoundedCornerShape(14.dp)) else Modifier)
+                        .then(
+                            when {
+                                active && glass -> Modifier.clearGlass(RoundedCornerShape(14.dp), forceDark = clear)
+                                active -> Modifier.neuInset(RoundedCornerShape(14.dp))
+                                else -> Modifier
+                            },
+                        )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -313,24 +624,34 @@ private fun TrackListView(
                     Column(Modifier.weight(1f)) {
                         Text(
                             t.title, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = if (active) NeuColors.TextPrimary else NeuColors.TextSecondary,
+                            color = if (active) palette.textPrimary else palette.textSecondary,
                             fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
                         )
                         Text(
                             t.artist, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = NeuColors.TextSecondary.copy(alpha = 0.7f),
+                            color = palette.textSecondary.copy(alpha = 0.7f),
                         )
                     }
                     Box(
                         Modifier
                             .size(34.dp)
-                            .neuRaised(CircleShape, elevation = 5.dp, fill = if (active) NeuColors.Accent else NeuColors.Surface),
+                            .then(
+                                if (glass) Modifier.clearGlass(CircleShape, forceDark = clear, strong = active)
+                                else Modifier.neuRaised(
+                                    CircleShape, elevation = 5.dp,
+                                    fill = if (active) palette.accent else NeuColors.Surface,
+                                ),
+                            )
+                            .then(
+                                if (glass && active) Modifier.background(palette.accent.copy(alpha = 0.85f), CircleShape)
+                                else Modifier,
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             if (active && state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             null, modifier = Modifier.size(16.dp),
-                            tint = if (active) NeuColors.OnAccent else NeuColors.TextSecondary,
+                            tint = if (active) palette.onAccent else palette.textSecondary,
                         )
                     }
                 }

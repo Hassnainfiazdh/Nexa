@@ -10,6 +10,18 @@ CUSTOM="app/src/main/java/com/lastwave/app/ui/theme/Theme.kt app/src/main/java/c
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$URL"
 git fetch -q --no-tags upstream main "+refs/tags/${LATEST_TAG}:refs/nexa/up-tag" || { echo "MERGE FAILED: could not fetch LastWave"; exit 1; }
 NEW="$(git rev-parse 'refs/nexa/up-tag^{commit}')"
+# the version Nexa is currently based on may live on a release branch, not on main: fetch it by tag, then by commit id
+LAST_TAG="$(cat .nexa/last_tag 2>/dev/null || true)"
+if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+  [ -n "$LAST_TAG" ] && git fetch -q --no-tags upstream "+refs/tags/${LAST_TAG}:refs/nexa/base-tag" 2>/dev/null || true
+fi
+if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+  git fetch -q --no-tags upstream "$BASE" 2>/dev/null || true
+fi
+if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+  BASE="$(git rev-parse 'refs/nexa/base-tag^{commit}' 2>/dev/null || true)"
+fi
+[ -n "$BASE" ] || { echo "MERGE FAILED: could not find the LastWave version Nexa is based on"; exit 1; }
 rm -rf /tmp/nb /tmp/nn /tmp/ncust; mkdir -p /tmp/nb /tmp/nn /tmp/ncust
 git archive "$BASE" | tar -x -C /tmp/nb || { echo "MERGE FAILED: base commit missing"; exit 1; }
 git archive "$NEW" | tar -x -C /tmp/nn
@@ -34,6 +46,7 @@ python3 .nexa/nexa_player.py || { echo "MERGE FAILED: Nexa player hook no longer
 python3 .nexa/nexa_theme.py  || { echo "MERGE FAILED: Nexa theme hook no longer fits LastWave's code"; exit 1; }
 python3 .nexa/nexa_updater.py
 python3 .nexa/nexa_about.py
+python3 .nexa/nexa_settings.py
 python3 - <<'PY'
 import os,re,shutil
 exts=('.png','.webp','.jpg','.ttf','.otf','.ogg','.mp3')

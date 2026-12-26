@@ -487,6 +487,8 @@ fun PlayerHost(
         drawRect(miniBackdropColor)
         drawContent()
     }
+    // Nexa note: Clear Glass mini-player uses a translucent fallback pill
+    // unless Liquid Glass is on (backdrop capture is gated on it upstream).
     val miniGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported() && !webContentScreen
 
     // Player presentation (open / close): driven by sheet expansion progress (0..1).
@@ -804,6 +806,7 @@ internal fun ExpandedPlayer(
         isLiked = isLiked,
         onToggleLiked = { currentTrack?.let(viewModel::toggleLiked) },
         onCollapse = onCollapse,
+        seekbarStyle = settings.seekbarStyle,
     )
     if (false) FullPlayer(
         state = state,

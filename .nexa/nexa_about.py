@@ -26,12 +26,21 @@ def nl_of(s): return '\r\n' if '\r\n' in s else '\n'
 def first_group(s):
     if 'hassnain_fiaz' in s: return s
     nl=nl_of(s)
-    r=re.compile(r'SettingsGroup\(rowCount = 4\) \{ index, position ->(?=\s*when \(index\) \{\s*0 -> SettingsActionCard\(\s*icon = Icons\.AutoMirrored\.Filled\.Send).*?(?=\r?\n\s*Spacer\(Modifier\.height\(4\.dp\)\))',re.S)
-    if len(r.findall(s))!=1: return None
-    new='''SettingsGroup(rowCount = 2) { index, position ->
-                        when (index) {
-                            0 -> SettingsActionCard(
-                                icon = Icons.Filled.Group,
+    m=re.search(r'SettingsGroup\(rowCount = (\d+)\) \{ index, position ->(?=\s*when \(index\) \{\s*0 -> SettingsActionCard\(\s*icon = Icons\.AutoMirrored\.(?:Filled|Rounded)\.Send)',s)
+    if not m: return None
+    n=int(m.group(1)); start=m.start()
+    end=s.index('Spacer(Modifier.height(4.dp))',start)
+    blk=s[start:end]
+    fm=re.search(r'Icons\.(Rounded|Filled)\.Group',blk)
+    fam=fm.group(1) if fm else 'Filled'
+    def cut(b,pat):
+        r=re.compile(pat,re.S)
+        if len(r.findall(b))!=1: raise ValueError('row not found: '+pat[:40])
+        return r.sub('',b)
+    blk=cut(blk,r'\r?\n *1 -> SettingsActionCard\(.*?about\.discord_support"\),\s*\)')
+    blk=cut(blk,r'\r?\n *2 -> SettingsActionCard\(.*?about\.more_apps"\),\s*\)')
+    insta='''0 -> SettingsActionCard(
+                                icon = Icons.%s.Group,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = "Hassnain Fiaz",
@@ -44,33 +53,27 @@ def first_group(s):
                                 },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "about.telegram_support"),
-                            )
-                            else -> SettingsActionCard(
-                                icon = Icons.Filled.Code,
-                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = stringResource(R.string.settings_diagnostics),
-                                subtitle = stringResource(R.string.settings_diagnostics_sub),
-                                onClick = { viewModel.exportDiagnostics() },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.diagnostics"),
-                            )
-                        }
-                    }'''.replace('\n',nl)
-    return r.sub(lambda m:new,s)
+                            )'''%fam
+    r0=re.compile(r'0 -> SettingsActionCard\(\s*icon = Icons\.AutoMirrored\.(?:Filled|Rounded)\.Send,.*?about\.telegram_support"\),\s*\)',re.S)
+    if len(r0.findall(blk))!=1: raise ValueError('row 0 not found')
+    blk=r0.sub(lambda m_:insta.replace('\n',nl),blk)
+    blk=re.sub(r'(\r?\n *)3 -> (Settings\w+Card\()',r'\g<1>1 -> \2',blk)
+    blk=re.sub(r'(\r?\n *)4 -> (Settings\w+Card\()',r'\g<1>2 -> \2',blk)
+    blk=blk.replace('SettingsGroup(rowCount = %d)'%n,'SettingsGroup(rowCount = %d)'%(n-2),1)
+    return s[:start]+blk+s[end:]
 def drop_desktop_row(s):
     if 'about.desktop_app"' not in s: return s
-    r=re.compile(r'\s*else -> SettingsActionCard\(\s*icon = Icons\.Filled\.Download,.*?about\.desktop_app"\),\s*\)',re.S)
+    r=re.compile(r'\s*else -> SettingsActionCard\(\s*icon = Icons\.(?:Filled|Rounded)\.Download,.*?about\.desktop_app"\),\s*\)',re.S)
     if len(r.findall(s))!=1: return None
     return r.sub('',s)
 def group3(s):
-    r=re.compile(r'SettingsGroup\(rowCount = 3\) \{ index, position ->(\s*when \(index\) \{\s*0 -> SettingsActionCard\(\s*icon = Icons\.Filled\.CloudDownload)',re.S)
+    r=re.compile(r'SettingsGroup\(rowCount = 3\) \{ index, position ->(\s*when \(index\) \{\s*0 -> SettingsActionCard\(\s*icon = Icons\.(?:Filled|Rounded)\.CloudDownload)',re.S)
     if r.search(s) is None: return s if ('Hassnainfiazdh/Nexa' in s or 'rowCount = 3) { index, position ->' not in s) else None
     return r.sub(r'SettingsGroup(rowCount = 2) { index, position ->\1',s)
 def source(s):
     return s.replace('github.com/Clash-Projects/LastWave-native','github.com/Hassnainfiazdh/Nexa').replace('https://github.com/Clash-Projects/LastWave-native"','https://github.com/Hassnainfiazdh/Nexa"')
 def more_from_us(s):
-    r=re.compile(r'\s*Spacer\(Modifier\.height\(14\.dp\)\)\s*SectionLabel\("More from us"\)\s*Spacer\(Modifier\.height\(8\.dp\)\)\s*MoreFromUsCard\(.*?\r?\n {20}\)',re.S)
+    r=re.compile(r'\s*Spacer\(Modifier\.height\(14\.dp\)\)\s*SectionLabel\((?:"More from us"|textContext\.getString\(R\.string\.set_more_from_us\))\)\s*Spacer\(Modifier\.height\(8\.dp\)\)\s*MoreFromUsCard\(.*?\r?\n {20}\)',re.S)
     if r.search(s) is None: return s if 'MoreFromUsCard(' not in s else None
     return r.sub('',s)
 edit('settings/SettingsScreen.kt',[('first group',first_group),('desktop row',drop_desktop_row),('update/source group',group3),('source code link',source),('more from us',more_from_us)])
@@ -84,7 +87,7 @@ def about_card(s):
         return None
     if 'ic_flag_pakistan' in s: return s
     nl=nl_of(s)
-    r=re.compile(r'( {12})Row\(verticalAlignment = Alignment\.CenterVertically\) \{\s*Text\(\s*stringResource\(R\.string\.about_made_by\),.*?contentDescription = "India",\s*\)\s*\}',re.S)
+    r=re.compile(r'( {12})Row\(verticalAlignment = Alignment\.CenterVertically\) \{\s*Text\(\s*stringResource\(R\.string\.about_made_by\),.*?contentDescription = [^\r\n]*,\s*\)\s*\}',re.S)
     if len(r.findall(s))!=1: return None
     new='''            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -121,8 +124,8 @@ def search_sub(s):
     return s.replace('github.com/Clash-Projects/LastWave-native','github.com/Hassnainfiazdh/Nexa')
 edit('settings/SettingsSearchIndex.kt',[('search repo link',search_sub)])
 def join_popup(s):
-    if 'false && shouldShowJoinSupport' in s: return s
-    a_='    if (shouldShowJoinSupport) {'
+    if 'shouldShowJoinSupport = false' in s: return s
+    a_='val shouldShowJoinSupport = currentSettings != null &&'
     if s.count(a_)!=1: return s if 'shouldShowJoinSupport' not in s else None
-    return s.replace(a_,'    if (false && shouldShowJoinSupport) {')
+    return s.replace(a_,'val shouldShowJoinSupport = false && currentSettings != null &&')
 edit('shell/MainShell.kt',[('Join Support popup',join_popup)])

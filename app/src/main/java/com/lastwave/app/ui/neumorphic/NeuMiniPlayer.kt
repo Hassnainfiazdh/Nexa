@@ -26,10 +26,17 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.playback.PlaybackChromeState
 import com.lastwave.app.playback.PlaybackProgressState
+import com.lastwave.app.data.local.PlayerTheme
 import com.lastwave.app.ui.common.ArtworkImage
+import com.lastwave.app.ui.theme.LocalLiquidGlass
 import kotlinx.coroutines.flow.StateFlow
 
-/** Neumorphic mini-player pill shown above the bottom navigation. */
+/**
+ * Mini-player pill shown above the bottom navigation. Neumorphic by default;
+ * glass when Liquid Glass is on, and dark clear-glass when the Clear Glass
+ * player theme is selected (real backdrop refraction when Liquid Glass is
+ * also on; translucent fallback pill otherwise).
+ */
 @Composable
 fun NeuMiniPlayer(
     state: PlaybackChromeState,
@@ -44,12 +51,28 @@ fun NeuMiniPlayer(
     val progress by progressState.collectAsStateWithLifecycle()
     val frac = if (progress.durationMs > 0) (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f) else 0f
     val pill = RoundedCornerShape(28.dp)
+    val clear = LocalPlayerTheme.current == PlayerTheme.CLEAR_GLASS
+    val glass = clear || LocalLiquidGlass.current
+    val palette = if (clear) {
+        NeuPalette(
+            accent = NeuColors.Accent,
+            onAccent = NeuColors.OnAccent,
+            surface = Color.White,
+            textPrimary = Color.White,
+            textSecondary = Color.White.copy(alpha = 0.72f),
+        )
+    } else {
+        neuPalette()
+    }
 
     Box(modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = bottomPadding)) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .neuRaised(pill, elevation = 8.dp)
+                .then(
+                    if (glass) Modifier.clearGlass(pill, forceDark = clear, strong = clear)
+                    else Modifier.neuRaised(pill, elevation = 8.dp),
+                )
                 .clip(pill)
                 .clickable(onClick = onExpand),
         ) {
@@ -65,28 +88,39 @@ fun NeuMiniPlayer(
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(track.title, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                        color = NeuColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(track.artist, fontSize = 11.sp, color = NeuColors.TextSecondary,
+                        color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.artist, fontSize = 11.sp, color = palette.textSecondary,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(
-                    Modifier.size(42.dp).neuRaised(CircleShape, 6.dp, NeuColors.Accent)
-                        .clip(CircleShape).background(NeuColors.Accent).clickable(onClick = onToggle),
+                    Modifier.size(42.dp)
+                        .then(
+                            if (glass) Modifier.clearGlass(CircleShape, forceDark = clear, strong = true)
+                            else Modifier.neuRaised(CircleShape, 6.dp, palette.accent),
+                        )
+                        .clip(CircleShape)
+                        .background(palette.accent.copy(alpha = if (glass) 0.88f else 1f))
+                        .clickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null,
-                        tint = NeuColors.OnAccent, modifier = Modifier.size(22.dp))
+                        tint = palette.onAccent, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Box(
-                    Modifier.size(38.dp).neuRaised(CircleShape, 5.dp).clip(CircleShape).clickable(onClick = onNext),
+                    Modifier.size(38.dp)
+                        .then(
+                            if (glass) Modifier.clearGlass(CircleShape, forceDark = clear)
+                            else Modifier.neuRaised(CircleShape, 5.dp),
+                        )
+                        .clip(CircleShape).clickable(onClick = onNext),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.SkipNext, null, tint = NeuColors.TextSecondary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.SkipNext, null, tint = palette.textSecondary, modifier = Modifier.size(20.dp))
                 }
             }
-            Box(Modifier.fillMaxWidth().height(3.dp).background(NeuColors.AccentSoft)) {
-                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(NeuColors.Accent))
+            Box(Modifier.fillMaxWidth().height(3.dp).background(if (clear) Color.White.copy(alpha = 0.28f) else palette.accentSoft)) {
+                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(palette.accent))
             }
         }
     }

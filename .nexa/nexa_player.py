@@ -10,10 +10,19 @@ nl='\r\n' if '\r\n' in host else '\n'
 if 'neumorphic.NeuNowPlaying(' not in host:
     old="    FullPlayer("+nl+"        state = state,"+nl+"        progressState = viewModel.progressState,"
     assert host.count(old)==1,'PlayerHost: could not find the FullPlayer call'
-    new=nl.join(["    // Nexa: neumorphic player replaces the stock full player",
-    "    com.lastwave.app.ui.neumorphic.NeuNowPlaying(","        lyricsState = lyricsState,","        onRetryLyrics = onRetryLyrics,","        state = state,","        progressState = viewModel.progressState,","        player = viewModel.player,","        isLiked = isLiked,","        onToggleLiked = { currentTrack?.let(viewModel::toggleLiked) },","        onCollapse = onCollapse,","    )","    if (false) FullPlayer(","        state = state,","        progressState = viewModel.progressState,"])
+    new=nl.join(["    // Nexa: neumorphic/clear-glass player replaces the stock full player",
+    "    com.lastwave.app.ui.neumorphic.NeuNowPlaying(","        lyricsState = lyricsState,","        onRetryLyrics = onRetryLyrics,","        state = state,","        progressState = viewModel.progressState,","        player = viewModel.player,","        isLiked = isLiked,","        onToggleLiked = { currentTrack?.let(viewModel::toggleLiked) },","        onCollapse = onCollapse,","        seekbarStyle = settings.seekbarStyle,","    )","    if (false) FullPlayer(","        state = state,","        progressState = viewModel.progressState,"])
     host=host.replace(old,new); wr('PlayerHost.kt',host); print('full player patched')
 else: print('full player already patched')
+# Nexa fix-ups that must survive merges even when the player swap is present:
+# seekbar style wiring.
+host=rd('PlayerHost.kt'); nl='\r\n' if '\r\n' in host else '\n'; changed=False
+if 'seekbarStyle = settings.seekbarStyle,' not in host.split('if (false) FullPlayer(')[0]:
+    a='        onCollapse = onCollapse,'+nl+'    )'+nl+'    if (false) FullPlayer('
+    assert host.count(a)==1,'PlayerHost: NeuNowPlaying call not found for seekbarStyle'
+    host=host.replace(a,'        onCollapse = onCollapse,'+nl+'        seekbarStyle = settings.seekbarStyle,'+nl+'    )'+nl+'    if (false) FullPlayer(')
+    changed=True; print('seekbar style patched')
+if changed: wr('PlayerHost.kt',host)
 pat=re.compile(r'(?:private |internal )?fun MiniPlayer\(')
 done=False
 for n in ('MiniPlayer.kt','PlayerHost.kt'):
