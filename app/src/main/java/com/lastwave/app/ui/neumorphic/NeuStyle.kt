@@ -195,6 +195,46 @@ fun neuColorScheme(
  */
 fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.material3.ColorScheme {
     val base = if (isDark) state.darkColorScheme else state.lightColorScheme
+    if (state.playerTheme == com.lastwave.app.data.local.PlayerTheme.TOTAL_GLASS) {
+        // TOTAL GLASS takeover: every surface (home/library/lists/settings/
+        // nav/mini-player) becomes clear glass over a deep gradient; turning
+        // it off restores the previous theme exactly. White edge, clear
+        // body, no colorful borders, not frosted/plastic.
+        val accent = if (state.mode == com.lastwave.app.data.local.AccentMode.MANUAL) {
+            runCatching { Color(android.graphics.Color.parseColor(state.accentColorHex)) }.getOrNull()
+        } else null
+        val acc = accent ?: if (isDark) NeuColors.Lime else base.primary
+        NeuColors.applyMode(isDark, acc, amoled = false, legacyScheme = null)
+        if (isDark) {
+            NeuColors.BgTop = Color(0xFF1B1E26); NeuColors.BgBottom = Color(0xFF0C0E13)
+            NeuColors.Surface = Color(0x33FFFFFF); NeuColors.Highlight = Color(0x66FFFFFF)
+            NeuColors.Shade = Color(0x66000000)
+            NeuColors.TextPrimary = Color.White; NeuColors.TextSecondary = Color(0xB3FFFFFF)
+        } else {
+            NeuColors.BgTop = Color(0xFFE8EEF7); NeuColors.BgBottom = Color(0xFFD6E0F0)
+            NeuColors.Surface = Color(0x59FFFFFF); NeuColors.Highlight = Color(0x99FFFFFF)
+            NeuColors.Shade = Color(0x33000000)
+            NeuColors.TextPrimary = Color(0xFF14181F); NeuColors.TextSecondary = Color(0x99000000)
+        }
+        val glassSurface = if (isDark) Color(0x2EFFFFFF) else Color(0x66FFFFFF)
+        val glassHigh = if (isDark) Color(0x40FFFFFF) else Color(0x80FFFFFF)
+        return base.copy(
+            primary = acc,
+            background = NeuColors.BgBottom,
+            onBackground = NeuColors.TextPrimary,
+            surface = glassSurface,
+            onSurface = NeuColors.TextPrimary,
+            surfaceVariant = glassSurface,
+            onSurfaceVariant = NeuColors.TextSecondary,
+            surfaceContainerLowest = glassSurface,
+            surfaceContainerLow = glassSurface,
+            surfaceContainer = glassSurface,
+            surfaceContainerHigh = glassHigh,
+            surfaceContainerHighest = glassHigh,
+            outline = if (isDark) Color(0x80FFFFFF) else Color(0x66000000),
+            outlineVariant = if (isDark) Color(0x40FFFFFF) else Color(0x33000000),
+        )
+    }
     return if (state.isLastWaveTheme) {
         // Update12: a manually picked accent preset/custom colour applies
         // even with Signature on (dark and light) — previously Signature
