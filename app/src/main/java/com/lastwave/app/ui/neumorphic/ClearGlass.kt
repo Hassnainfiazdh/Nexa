@@ -128,6 +128,11 @@ fun Modifier.clearGlass(
                         Color.White.copy(alpha = if (strong) 0.22f else 0.14f)
                 }
             }
+            .then(
+                if (fullPlayer) Modifier.waterGlassOverlay(shape, ripple.value) {
+                    rippleScope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(650)) }
+                } else Modifier,
+            )
     } else {
         // Fallback (pre-Android 13 / no source layer): translucent tinted
         // body + 1dp white specular border + top sheen. Readable in both
@@ -183,3 +188,98 @@ fun Modifier.clearGlass(
     }
 }
 
+
+/**
+ * Water/gloss overlay for full-player clear glass (update19): diagonal
+ * specular streak, glowing corners, inner bottom shadow, expanding
+ * ripple rings on press. White/black highlights only; body stays clear.
+ */
+private fun Modifier.waterGlassOverlay(
+    shape: Shape,
+    rippleProgress: Float,
+    onPress: () -> Unit,
+): Modifier = this
+    .clip(shape)
+    .pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.any { it.pressed && !it.previousPressed }) onPress()
+            }
+        }
+    }
+    .drawWithContent {
+        drawContent()
+        val w = size.width
+        val h = size.height
+        val m = if (w < h) w else h
+        // Diagonal sheen.
+        drawRect(
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.16f),
+                    Color.White.copy(alpha = 0.04f),
+                    Color.Transparent,
+                ),
+                start = Offset(0f, 0f),
+                end = Offset(w * 0.9f, h * 0.9f),
+            ),
+        )
+        // Inner bottom shadow for depth.
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color.Transparent, Color.Black.copy(alpha = 0.16f)),
+                startY = h * 0.55f,
+                endY = h,
+            ),
+        )
+        // Diagonal specular light streak (reel ref).
+        drawRect(
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.05f),
+                    Color.White.copy(alpha = 0.22f),
+                    Color.White.copy(alpha = 0.05f),
+                    Color.Transparent,
+                ),
+                start = Offset(w * 0.15f, 0f),
+                end = Offset(w * 0.85f, h),
+            ),
+        )
+        // Glowing corners.
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color.White.copy(alpha = 0.35f), Color.Transparent),
+                center = Offset(w * 0.12f, h * 0.08f),
+                radius = m * 0.55f,
+            ),
+            radius = m * 0.55f,
+            center = Offset(w * 0.12f, h * 0.08f),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color.White.copy(alpha = 0.25f), Color.Transparent),
+                center = Offset(w * 0.88f, h * 0.92f),
+                radius = m * 0.55f,
+            ),
+            radius = m * 0.55f,
+            center = Offset(w * 0.88f, h * 0.92f),
+        )
+        // Water ripple rings on press.
+        if (rippleProgress < 1f) {
+            val fade = 1f - rippleProgress
+            drawCircle(
+                color = Color.White.copy(alpha = 0.35f * fade),
+                radius = m * (0.15f + rippleProgress * 0.45f),
+                center = Offset(w / 2f, h / 2f),
+                style = Stroke(width = m * 0.03f),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.20f * fade),
+                radius = m * (0.05f + rippleProgress * 0.35f),
+                center = Offset(w / 2f, h / 2f),
+                style = Stroke(width = m * 0.02f),
+            )
+        }
+    }
