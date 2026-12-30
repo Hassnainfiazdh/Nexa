@@ -433,12 +433,11 @@ private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boole
         }
     }
     if (glass) {
-        // Floating glass capsule hosting the transport controls.
+        // No capsule container (update20, mockup approved): the three
+        // glass buttons float directly on the player background, same
+        // sizes/positions/spacing as inside the old capsule.
         Row(
-            Modifier
-                // Rim-only capsule: buttons float in glass, no heavy dark slab.
-                .clearGlass(RoundedCornerShape(48.dp), forceDark = clear, strong = false)
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+            Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(30.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -394,10 +394,21 @@ class AppUpdateManager @Inject constructor(
 
     /** Called by [UpdateInstallReceiver]; on success Android replaces and restarts the app. */
     internal fun onInstallResult(status: Int, message: String?) {
+        // Nexa: delete the downloaded update APK as soon as the install
+        // resolves (success, aborted or failed) instead of leaving the
+        // ~145 MB file in cache until the next app start. The init-time
+        // cache/updates wipe remains as a backstop.
+        downloadedApk = null
+        scope.launch { File(context.cacheDir, "updates").deleteRecursively() }
         _updateInfo.update {
             when (status) {
-                PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> it.copy(isInstalling = false)
-                else -> it.copy(isInstalling = false, installError = "Install failed" + (message?.let { m -> ": $m" } ?: ""))
+                PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED ->
+                    it.copy(isInstalling = false, readyToInstall = false)
+                else -> it.copy(
+                    isInstalling = false,
+                    readyToInstall = false,
+                    installError = "Install failed" + (message?.let { m -> ": $m" } ?: ""),
+                )
             }
         }
     }

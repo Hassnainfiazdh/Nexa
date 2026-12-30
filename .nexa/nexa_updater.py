@@ -77,3 +77,44 @@ if s is not None and 'primary action full-width' not in s:
         open(p,'wb').write(s.encode('utf-8')); print('update dialog button layout fixed')
     else:
         print('WARNING: update dialog layout not recognised; check AppUpdateDialog.kt')
+
+# Nexa: delete the downloaded update APK as soon as the install resolves
+# (success/aborted/failed), not only via the init-time cache/updates wipe
+# on next app start (added update20, 2026-12-31).
+p='app/src/main/java/com/lastwave/app/data/update/AppUpdateManager.kt'
+s=open(p,'rb').read().decode('utf-8')
+if 'delete the downloaded update APK as soon as' not in s:
+    nl='\r\n' if '\r\n' in s else '\n'
+    old=nl.join([
+        '    internal fun onInstallResult(status: Int, message: String?) {',
+        '        _updateInfo.update {',
+        '            when (status) {',
+        '                PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> it.copy(isInstalling = false)',
+        '                else -> it.copy(isInstalling = false, installError = "Install failed" + (message?.let { m -> ": $m" } ?: ""))',
+        '            }',
+        '        }',
+        '    }'])
+    new=nl.join([
+        '    internal fun onInstallResult(status: Int, message: String?) {',
+        '        // Nexa: delete the downloaded update APK as soon as the install',
+        '        // resolves (success, aborted or failed) instead of leaving the',
+        '        // ~145 MB file in cache until the next app start. The init-time',
+        '        // cache/updates wipe remains as a backstop.',
+        '        downloadedApk = null',
+        '        scope.launch { File(context.cacheDir, "updates").deleteRecursively() }',
+        '        _updateInfo.update {',
+        '            when (status) {',
+        '                PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED ->',
+        '                    it.copy(isInstalling = false, readyToInstall = false)',
+        '                else -> it.copy(',
+        '                    isInstalling = false,',
+        '                    readyToInstall = false,',
+        '                    installError = "Install failed" + (message?.let { m -> ": $m" } ?: ""),',
+        '                )',
+        '            }',
+        '        }',
+        '    }'])
+    if old in s:
+        open(p,'wb').write(s.replace(old,new).encode('utf-8')); print('update APK cleanup on install result added')
+    else:
+        print('WARNING: onInstallResult not recognised; check AppUpdateManager.kt')
