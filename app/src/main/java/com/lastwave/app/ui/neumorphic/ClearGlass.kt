@@ -4,6 +4,16 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.changedToDown
+import kotlinx.coroutines.launch
+import kotlin.math.sin
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,6 +82,8 @@ fun Modifier.clearGlass(
     forceDark: Boolean = false,
     strong: Boolean = false,
 ): Modifier {
+    val ripple = remember { Animatable(1f) }
+    val rippleScope = rememberCoroutineScope()
     if (!LocalLiquidGlass.current && !forceDark) return this
     val dark = forceDark || LocalIsDarkTheme.current
     val state = LocalRealGlassState.current
@@ -83,6 +95,9 @@ fun Modifier.clearGlass(
     // body, no black tint, no colour/dispersion. Mini-player (no frost
     // override) keeps the tint Hassnain already liked.
     val fullPlayer = frostOverride != null
+    // Water press effect (update17): ripple progress 0->1 on tap, drives
+    // refraction/curve wobble + expanding ripple ring in the overlay.
+    val wobble = if (fullPlayer) sin(ripple.value * Math.PI).toFloat() else 0f
     return if (state != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         this
             .shadow(
@@ -99,9 +114,9 @@ fun Modifier.clearGlass(
                 // Full player provides LocalGlassFrost: frosted clear glass
                 // over the player background, no album image in controls.
                 frost = frostOverride ?: if (strong) 2.dp else 1.dp
-                refraction = if (fullPlayer) (if (strong) 0.46f else 0.36f)
+                refraction = if (fullPlayer) (if (strong) 0.46f else 0.36f) + wobble * 0.14f
                     else if (strong) 0.30f else 0.22f
-                curve = if (fullPlayer) 0.48f else 0.28f
+                curve = if (fullPlayer) 0.48f + wobble * 0.10f else 0.28f
                 edge = if (fullPlayer) 0.10f else 0.045f
                 dispersion = 0f
                 saturation = if (fullPlayer) 1.0f else 1.08f
@@ -114,7 +129,9 @@ fun Modifier.clearGlass(
                         Color.White.copy(alpha = if (strong) 0.22f else 0.14f)
                 }
             }
-            .then(if (fullPlayer) Modifier.glossyGlassOverlay(shape) else Modifier)
+            .then(if (fullPlayer) Modifier.waterGlassOverlay(shape, ripple.value) {
+                    rippleScope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(650)) }
+                } else Modifier)
     } else {
         // Fallback (pre-Android 13 / no source layer): translucent tinted
         // body + 1dp white specular border + top sheen. Readable in both
@@ -167,7 +184,9 @@ fun Modifier.clearGlass(
                 ),
                 shape = shape,
             )
-            .then(if (fullPlayer) Modifier.glossyGlassOverlay(shape) else Modifier)
+            .then(if (fullPlayer) Modifier.waterGlassOverlay(shape, ripple.value) {
+                    rippleScope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(650)) }
+                } else Modifier)
     }
 }
 
@@ -177,7 +196,27 @@ fun Modifier.clearGlass(
  * Pure white/black highlights only — body stays clear (tint zero, frost
  * 1.5dp), no milky fill, no colour/dispersion, background sharp through.
  */
-private fun Modifier.glossyGlassOverlay(shape: Shape): Modifier = drawWithContent {
+private fun Modifier.waterGlassOverlay(
+    shape: Shape,
+    rippleProgress: Float,
+    onPress: () -> Unit,
+): Modifier = this
+    // Observe presses without consuming them: clickable still fires,
+    // existing haptics unchanged.
+    .pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.any { it.changedToDown() }) onPress()
+            }
+        }
+    }
+    .graphicsLayer {
+        val w = sin(rippleProgress * Math.PI).toFloat()
+        scaleX = 1f + w * 0.03f
+        scaleY = 1f - w * 0.02f
+    }
+    .drawWithContent {
     drawContent()
     val outline = shape.createOutline(size, layoutDirection, this)
     val path = Path().apply { addOutline(outline) }
@@ -200,6 +239,55 @@ private fun Modifier.glossyGlassOverlay(shape: Shape): Modifier = drawWithConten
                 endY = size.height,
             ),
         )
+        // Diagonal specular light streak across the glass (reel ref).
+        drawRect(
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.05f),
+                    Color.White.copy(alpha = 0.22f),
+                    Color.White.copy(alpha = 0.05f),
+                    Color.Transparent,
+                ),
+                start = Offset(size.width * 0.15f, 0f),
+                end = Offset(size.width * 0.85f, size.height),
+            ),
+        )
+        // Glowing corners: radial white light top-left / bottom-right.
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color.White.copy(alpha = 0.35f), Color.Transparent),
+                center = Offset(size.width * 0.12f, size.height * 0.08f),
+                radius = size.minDimension * 0.55f,
+            ),
+            radius = size.minDimension * 0.55f,
+            center = Offset(size.width * 0.12f, size.height * 0.08f),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
+                center = Offset(size.width * 0.9f, size.height * 0.95f),
+                radius = size.minDimension * 0.5f,
+            ),
+            radius = size.minDimension * 0.5f,
+            center = Offset(size.width * 0.9f, size.height * 0.95f),
+        )
+        // Water ripple ring expanding from centre on press.
+        if (rippleProgress < 1f) {
+            val r = rippleProgress * size.maxDimension * 0.72f
+            drawCircle(
+                color = Color.White.copy(alpha = (1f - rippleProgress) * 0.55f),
+                radius = r,
+                center = center,
+                style = Stroke(width = 2.dp.toPx()),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = (1f - rippleProgress) * 0.30f),
+                radius = r * 0.62f,
+                center = center,
+                style = Stroke(width = 1.4.dp.toPx()),
+            )
+        }
     }
     val inset = 1.2.dp.toPx()
     val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
@@ -207,7 +295,7 @@ private fun Modifier.glossyGlassOverlay(shape: Shape): Modifier = drawWithConten
         brush = Brush.horizontalGradient(
             listOf(
                 Color.White.copy(alpha = 0.05f),
-                Color.White.copy(alpha = 0.85f),
+                Color.White.copy(alpha = 0.95f),
                 Color.White.copy(alpha = 0.05f),
             ),
         ),
