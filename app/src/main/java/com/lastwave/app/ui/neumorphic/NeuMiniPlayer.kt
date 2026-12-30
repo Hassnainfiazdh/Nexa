@@ -116,12 +116,12 @@ fun NeuMiniPlayer(
                             else Modifier.neuRaised(CircleShape, 6.dp, palette.accent),
                         )
                         .clip(CircleShape)
-                        .background(palette.accent.copy(alpha = if (glass) 0.34f else 1f))
+                        .background(palette.accent.copy(alpha = if (glass) 0.14f else 1f))
                         .clickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null,
-                        tint = palette.onAccent, modifier = Modifier.size(22.dp))
+                        tint = if (glass) palette.accent else palette.onAccent, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Box(

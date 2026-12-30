@@ -158,7 +158,7 @@ fun NeuNowPlaying(
                         Modifier.fillMaxSize().background(
                             if (isDark) {
                                 Brush.verticalGradient(
-                                    listOf(Color(0xFF22252D), Color(0xFF171512), Color(0xFF100E0C)),
+                                    listOf(Color(0xFF2B303C), Color(0xFF1B1E26), Color(0xFF12141A)),
                                 )
                             } else {
                                 NeuBackground
@@ -362,8 +362,10 @@ private fun Artwork(track: PlayableTrack?, size: androidx.compose.ui.unit.Dp, gl
             .size(size + 24.dp)
             .then(
                 when {
+                    // Clear Glass ON: glass frame. OFF: plain neumorphic
+                    // frame even if Liquid Glass is on, so the toggle
+                    // visibly changes the player (update16).
                     clear -> Modifier.clearGlass(frame, forceDark = true, strong = true)
-                    glass -> Modifier.clearGlass(frame, strong = true)
                     else -> Modifier.neuRaised(frame, elevation = (size.value / 14).dp)
                 },
             )
@@ -411,12 +413,15 @@ private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boole
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            lerp(palette.accent, Color.White, 0.25f).copy(alpha = if (glass) 0.55f else 1f),
-                            palette.accent.copy(alpha = if (glass) 0.48f else 1f),
+                            // Transparent clear glass (update16): accent
+                            // is only a faint tint/edge/icon accent,
+                            // background shows through the play button.
+                            lerp(palette.accent, Color.White, 0.25f).copy(alpha = if (glass) 0.14f else 1f),
+                            palette.accent.copy(alpha = if (glass) 0.08f else 1f),
                         ),
                     ),
                 )
-                .border(2.dp, Color.White.copy(alpha = if (glass) 0.85f else 0f), CircleShape)
+                .border(1.5.dp, if (glass) lerp(palette.accent, Color.White, 0.45f).copy(alpha = 0.9f) else Color.Transparent, CircleShape)
                 .clickable {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     player.togglePlayPause()
@@ -425,12 +430,13 @@ private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boole
         ) {
             Icon(
                 if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                "Play/Pause", tint = palette.onAccent, modifier = Modifier.size(32.dp),
+                "Play/Pause", tint = if (glass) palette.accent else palette.onAccent, modifier = Modifier.size(32.dp),
             )
         }
     }
-    if (glass) {
-        // Floating glass capsule hosting the transport controls.
+    if (clear) {
+        // Floating glass capsule hosting the transport controls (Clear
+        // Glass only; Liquid-Glass-only keeps floating buttons, no capsule).
         Row(
             Modifier
                 // Rim-only capsule: buttons float in glass, no heavy dark slab.

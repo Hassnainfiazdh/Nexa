@@ -8,6 +8,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -80,7 +86,7 @@ fun Modifier.clearGlass(
     return if (state != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         this
             .shadow(
-                elevation = if (strong) 8.dp else 5.dp,
+                elevation = if (fullPlayer) (if (strong) 12.dp else 7.dp) else if (strong) 8.dp else 5.dp,
                 shape = shape,
                 clip = false,
                 ambientColor = Color.Black.copy(alpha = 0.18f),
@@ -93,10 +99,10 @@ fun Modifier.clearGlass(
                 // Full player provides LocalGlassFrost: frosted clear glass
                 // over the player background, no album image in controls.
                 frost = frostOverride ?: if (strong) 2.dp else 1.dp
-                refraction = if (fullPlayer) (if (strong) 0.38f else 0.30f)
+                refraction = if (fullPlayer) (if (strong) 0.46f else 0.36f)
                     else if (strong) 0.30f else 0.22f
-                curve = if (fullPlayer) 0.38f else 0.28f
-                edge = if (fullPlayer) 0.08f else 0.045f
+                curve = if (fullPlayer) 0.48f else 0.28f
+                edge = if (fullPlayer) 0.10f else 0.045f
                 dispersion = 0f
                 saturation = if (fullPlayer) 1.0f else 1.08f
                 tint = when {
@@ -108,13 +114,14 @@ fun Modifier.clearGlass(
                         Color.White.copy(alpha = if (strong) 0.22f else 0.14f)
                 }
             }
+            .then(if (fullPlayer) Modifier.glossyGlassOverlay(shape) else Modifier)
     } else {
         // Fallback (pre-Android 13 / no source layer): translucent tinted
         // body + 1dp white specular border + top sheen. Readable in both
         // modes, no inner pentagon shapes.
         this
             .shadow(
-                elevation = if (strong) 8.dp else 5.dp,
+                elevation = if (fullPlayer) (if (strong) 12.dp else 7.dp) else if (strong) 8.dp else 5.dp,
                 shape = shape,
                 clip = false,
                 ambientColor = Color.Black.copy(alpha = 0.18f),
@@ -160,5 +167,64 @@ fun Modifier.clearGlass(
                 ),
                 shape = shape,
             )
+            .then(if (fullPlayer) Modifier.glossyGlassOverlay(shape) else Modifier)
     }
+}
+
+/**
+ * Glossy 3D finish for full-player clear glass (update16): specular arc
+ * along the top edge, soft inner shadow along the bottom, diagonal sheen.
+ * Pure white/black highlights only — body stays clear (tint zero, frost
+ * 1.5dp), no milky fill, no colour/dispersion, background sharp through.
+ */
+private fun Modifier.glossyGlassOverlay(shape: Shape): Modifier = drawWithContent {
+    drawContent()
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val path = Path().apply { addOutline(outline) }
+    clipPath(path) {
+        drawRect(
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.16f),
+                    Color.White.copy(alpha = 0.04f),
+                    Color.Transparent,
+                ),
+                start = Offset.Zero,
+                end = Offset(size.width * 0.9f, size.height * 0.9f),
+            ),
+        )
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color.Transparent, Color.Black.copy(alpha = 0.16f)),
+                startY = size.height * 0.55f,
+                endY = size.height,
+            ),
+        )
+    }
+    val inset = 1.2.dp.toPx()
+    val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+    drawArc(
+        brush = Brush.horizontalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.05f),
+                Color.White.copy(alpha = 0.85f),
+                Color.White.copy(alpha = 0.05f),
+            ),
+        ),
+        startAngle = 180f,
+        sweepAngle = 180f,
+        useCenter = false,
+        topLeft = Offset(inset, inset),
+        size = arcSize,
+        style = Stroke(width = 1.6.dp.toPx()),
+    )
+    drawArc(
+        color = Color.White.copy(alpha = 0.28f),
+        startAngle = 15f,
+        sweepAngle = 150f,
+        useCenter = false,
+        topLeft = Offset(inset, inset),
+        size = arcSize,
+        style = Stroke(width = 1.dp.toPx()),
+    )
 }
