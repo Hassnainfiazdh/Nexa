@@ -208,7 +208,11 @@ fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.mater
         } else {
             null
         }
-        val accent = manualAccent ?: if (isDark) NeuColors.Lime else base.primary
+        // Dynamic Now Playing (update16): artwork scheme primary wins over
+        // manual accent / signature lime while a track is playing, so the
+        // toggle visibly recolours the player. Off -> manual/lime again.
+        val accent = if (state.isNowPlayingThemed) base.primary
+            else manualAccent ?: if (isDark) NeuColors.Lime else base.primary
         val legacy = if (state.useLegacyColors) base else null
         NeuColors.applyMode(isDark, accent, amoled = state.amoled, legacyScheme = legacy)
         neuColorScheme(isDark, amoled = state.amoled, liquidGlass = state.liquidGlass, legacyScheme = legacy)

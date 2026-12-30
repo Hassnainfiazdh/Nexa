@@ -158,7 +158,7 @@ fun NeuNowPlaying(
                         Modifier.fillMaxSize().background(
                             if (isDark) {
                                 Brush.verticalGradient(
-                                    listOf(Color(0xFF2B303C), Color(0xFF1B1E26), Color(0xFF12141A)),
+                                    listOf(Color(0xFF22252D), Color(0xFF171512), Color(0xFF100E0C)),
                                 )
                             } else {
                                 NeuBackground
@@ -362,10 +362,8 @@ private fun Artwork(track: PlayableTrack?, size: androidx.compose.ui.unit.Dp, gl
             .size(size + 24.dp)
             .then(
                 when {
-                    // Clear Glass ON: glass frame. OFF: plain neumorphic
-                    // frame even if Liquid Glass is on, so the toggle
-                    // visibly changes the player (update16).
                     clear -> Modifier.clearGlass(frame, forceDark = true, strong = true)
+                    glass -> Modifier.clearGlass(frame, strong = true)
                     else -> Modifier.neuRaised(frame, elevation = (size.value / 14).dp)
                 },
             )
@@ -434,9 +432,8 @@ private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boole
             )
         }
     }
-    if (clear) {
-        // Floating glass capsule hosting the transport controls (Clear
-        // Glass only; Liquid-Glass-only keeps floating buttons, no capsule).
+    if (glass) {
+        // Floating glass capsule hosting the transport controls.
         Row(
             Modifier
                 // Rim-only capsule: buttons float in glass, no heavy dark slab.

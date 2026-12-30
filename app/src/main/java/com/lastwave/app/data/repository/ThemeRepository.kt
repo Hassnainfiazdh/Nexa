@@ -247,7 +247,9 @@ class ThemeRepository @Inject constructor(
         val isGlass = prefs.liquidGlass
         val isLastWave = prefs.lastWaveTheme
         val useLegacy = prefs.useLegacyColors
-        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
+        // Nexa update16: Dynamic Now Playing must work with Signature on too —
+        // the !isLastWave gate made the toggle do nothing (on/off identical).
+        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null
         // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
         // so widgets and the media notification use the same colors as the UI.
         val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) systemDynamicSchemes(isAmoled, useLegacy) else null

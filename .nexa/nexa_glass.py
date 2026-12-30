@@ -112,5 +112,11 @@ patch('app/src/main/java/com/lastwave/app/data/repository/ThemeRepository.kt', [
             // with Signature on, so applyNexaTheme can apply it and Settings
             // checkmarks match what the player actually uses.
             accentColorHex = prefs.accentColor,"""),
+    # Dynamic Now Playing must work with Signature on (update16): the
+    # !isLastWave gate made the toggle do nothing (on/off identical).
+    ('        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave',
+     """        // Nexa update16: Dynamic Now Playing must work with Signature on too —
+        // the !isLastWave gate made the toggle do nothing (on/off identical).
+        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null"""),
 ], required=False)
 print('glass hook done')
