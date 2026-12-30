@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
+import com.lastwave.app.ui.theme.LocalLiquidGlass
 
 private fun Outline.slabPath(): Path = Path().apply {
     when (val outline = this@slabPath) {
@@ -51,16 +52,24 @@ fun Modifier.liquidGlassSlab(
     strong: Boolean = false,
     fill: Boolean = true,
 ): Modifier {
+    // Respect the toggles at the material level: no Liquid Glass and no
+    // Clear Glass player (forceDark) means no slab rim anywhere, even from
+    // callers that apply the slab unconditionally (navigation).
+    if (!LocalLiquidGlass.current && !forceDark) return this
     val dark = forceDark || LocalIsDarkTheme.current
-    val chromaticAlpha = if (dark) 0.95f else 0.80f
-    val chromatic = listOf(
-        Color(0xFF7DE8FF).copy(alpha = chromaticAlpha),
-        Color(0xFF8FA8FF).copy(alpha = chromaticAlpha),
-        Color(0xFFFF9DE2).copy(alpha = chromaticAlpha),
-        Color(0xFFFFE29D).copy(alpha = chromaticAlpha),
-        Color(0xFF9DFFC4).copy(alpha = chromaticAlpha),
-        Color(0xFF7DE8FF).copy(alpha = chromaticAlpha),
-    )
+    // Light mode needs saturated, darker chromatic colours: the pastel rim
+    // vanished against the pale background (washed-out white discs).
+    val chromatic = if (dark) {
+        listOf(
+            Color(0xFF7DE8FF), Color(0xFF8FA8FF), Color(0xFFFF9DE2),
+            Color(0xFFFFE29D), Color(0xFF9DFFC4), Color(0xFF7DE8FF),
+        ).map { it.copy(alpha = 0.95f) }
+    } else {
+        listOf(
+            Color(0xFF0091C8), Color(0xFF3D5AFE), Color(0xFFD81B9E),
+            Color(0xFFE65100), Color(0xFF00897B), Color(0xFF0091C8),
+        ).map { it.copy(alpha = 0.85f) }
+    }
     return this
         .shadow(
             elevation = if (strong) 10.dp else 6.dp,
@@ -82,11 +91,14 @@ fun Modifier.liquidGlassSlab(
                         ),
                     )
                 } else {
+                    // Tinted slate-blue body, opaque enough that dark icons
+                    // and text stay readable over scrolling content, still
+                    // see-through at the edges.
                     Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = if (strong) 0.62f else 0.50f),
-                            Color.White.copy(alpha = if (strong) 0.34f else 0.24f),
-                            Color(0xFFB9C9E6).copy(alpha = 0.20f),
+                            Color(0xFFE8EFFA).copy(alpha = if (strong) 0.88f else 0.80f),
+                            Color(0xFFC9D8F2).copy(alpha = if (strong) 0.72f else 0.62f),
+                            Color(0xFF9FB6DE).copy(alpha = 0.55f),
                         ),
                     )
                 }
@@ -132,7 +144,7 @@ fun Modifier.liquidGlassSlab(
                         if (dark) {
                             Color.White.copy(alpha = 0.38f)
                         } else {
-                            Color(0xFF5A6788).copy(alpha = 0.42f)
+                            Color(0xFF33415E).copy(alpha = 0.75f)
                         },
                         Color.White.copy(alpha = if (dark) 0.55f else 0.70f),
                     ),

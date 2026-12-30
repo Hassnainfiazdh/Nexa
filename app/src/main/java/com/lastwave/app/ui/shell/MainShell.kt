@@ -952,7 +952,7 @@ private fun FloatingNavBar(
                             LiquidGlassPreset.BottomNavigation,
                             backdrop,
                             interactionSource = dockInteraction,
-                        ).liquidGlassSlab(RoundedCornerShape(0.dp), strong = true, fill = false).liquidGlassSlab(RoundedCornerShape(0.dp), strong = true, fill = false).liquidGlassSlab(RoundedCornerShape(0.dp), strong = true, fill = false).liquidGlassSlab(RoundedCornerShape(0.dp), strong = true, fill = false)
+                        ).liquidGlassSlab(RoundedCornerShape(0.dp), strong = true, fill = false)
                     } else {
                         Modifier
                     }

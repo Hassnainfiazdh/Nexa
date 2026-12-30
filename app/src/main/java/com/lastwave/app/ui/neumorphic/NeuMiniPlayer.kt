@@ -70,8 +70,17 @@ fun NeuMiniPlayer(
             Modifier
                 .fillMaxWidth()
                 .then(
-                    if (glass) Modifier.clearGlass(pill, forceDark = clear, strong = clear)
+                    if (glass) Modifier.clearGlass(pill, forceDark = clear, strong = true)
                     else Modifier.neuRaised(pill, elevation = 8.dp),
+                )
+                // Tinted glass body so title/artist stay readable over
+                // scrolling content behind the pill.
+                .then(
+                    if (glass) Modifier.background(
+                        if (clear) Color.Black.copy(alpha = 0.38f)
+                        else palette.surface.copy(alpha = 0.45f),
+                        pill,
+                    ) else Modifier,
                 )
                 .clip(pill)
                 .clickable(onClick = onExpand),
