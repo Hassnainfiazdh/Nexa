@@ -294,7 +294,10 @@ class ThemeRepository @Inject constructor(
             colorScheme = darkScheme,
             amoled = isAmoled,
             mode = prefs.accentMode,
-            accentColorHex = if (isLastWave) "#C9FB00" else prefs.accentColor,
+            // Nexa update12: keep the user's picked accent hex visible even
+            // with Signature on, so applyNexaTheme can apply it and Settings
+            // checkmarks match what the player actually uses.
+            accentColorHex = prefs.accentColor,
             useCustomFont = misc.useCustomFont,
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,

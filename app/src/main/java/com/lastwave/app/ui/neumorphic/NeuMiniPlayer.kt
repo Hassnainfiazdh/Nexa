@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.neumorphic
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -53,10 +54,11 @@ fun NeuMiniPlayer(
     val pill = RoundedCornerShape(28.dp)
     val clear = LocalPlayerTheme.current == PlayerTheme.CLEAR_GLASS
     val glass = clear || LocalLiquidGlass.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val palette = if (clear) {
         NeuPalette(
-            accent = NeuColors.Accent,
-            onAccent = NeuColors.OnAccent,
+            accent = scheme.primary,
+            onAccent = scheme.onPrimary,
             surface = Color.White,
             textPrimary = Color.White,
             textSecondary = Color.White.copy(alpha = 0.72f),
@@ -77,8 +79,14 @@ fun NeuMiniPlayer(
                 // scrolling content behind the pill.
                 .then(
                     if (glass) Modifier.background(
-                        if (clear) Color.Black.copy(alpha = 0.38f)
-                        else palette.surface.copy(alpha = 0.45f),
+                        // Stronger tint over real glass: title/artist stay
+                        // readable over scrolling content, light and dark.
+                        if (clear) Color.Black.copy(alpha = 0.42f)
+                        else if (com.lastwave.app.ui.theme.LocalIsDarkTheme.current) {
+                            Color.Black.copy(alpha = 0.38f)
+                        } else {
+                            Color.White.copy(alpha = 0.52f)
+                        },
                         pill,
                     ) else Modifier,
                 )
@@ -89,7 +97,7 @@ fun NeuMiniPlayer(
                 Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).then(if (glass) Modifier.liquidGlassSlab(RoundedCornerShape(14.dp), forceDark = clear, fill = false) else Modifier)) {
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).then(if (glass) Modifier.border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(14.dp)) else Modifier)) {
                     ArtworkImage(
                         name = track.title, artist = track.artist, embeddedUrl = track.artworkUrl,
                         fallbackIcon = Icons.Filled.MusicNote, modifier = Modifier.fillMaxSize(),

@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modern glass card: soft diagonal sheen over the surface + crystal hairline rim. -->
+<!-- Nexa update12 glass card (see widget_ref_background). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="26dp" />
     <gradient
         android:angle="135"
-        android:startColor="@color/widget_surface_top"
-        android:endColor="@color/widget_surface"
+        android:startColor="#E6FFFFFF"
+        android:centerColor="#BFFFFFFF"
+        android:endColor="#8CFFFFFF"
         android:type="linear" />
     <stroke
-        android:width="1dp"
-        android:color="@color/widget_hairline" />
+        android:width="1.5dp"
+        android:color="#FFFFFFFF" />
 </shape>

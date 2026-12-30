@@ -54,9 +54,8 @@ import com.lastwave.app.ui.player.WavyProgressTrack
 import com.lastwave.app.ui.player.rememberScrubHaptics
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
-import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
-import com.lastwave.app.ui.theme.liquidGlassSource
-import com.lastwave.app.ui.theme.rememberLayerBackdrop
+import io.github.fletchmckee.liquid.liquefiable
+import io.github.fletchmckee.liquid.rememberLiquidState
 import kotlinx.coroutines.flow.StateFlow
 
 private fun fmt(ms: Long): String {
@@ -100,13 +99,22 @@ fun NeuNowPlaying(
     val liquid = LocalLiquidGlass.current
     val glass = clear || liquid
     val isDark = LocalIsDarkTheme.current
-    // Sibling backdrop: captures only the background layer below, never the
-    // controls that sample it (same pattern as stock FullPlayer).
-    val backdrop = rememberLayerBackdrop()
+    // Real liquid glass (update12): same fletchmckee material as the
+    // navigation rail. The background layer is the liquefiable source;
+    // controls are siblings sampling it, so the backdrop bends at their
+    // edges. Pre-Android 13 the material falls back to tint+border.
+    val glassState = if (glass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        rememberLiquidState()
+    } else {
+        null
+    }
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val palette = if (clear) {
         NeuPalette(
-            accent = NeuColors.Accent,
-            onAccent = NeuColors.OnAccent,
+            // Accent follows the user's selected accent (scheme primary),
+            // not a hardcoded lime/brown.
+            accent = scheme.primary,
+            onAccent = scheme.onPrimary,
             surface = Color.White,
             textPrimary = Color.White,
             textSecondary = Color.White.copy(alpha = 0.72f),
@@ -117,14 +125,14 @@ fun NeuNowPlaying(
     CompositionLocalProvider(
         LocalNeuPalette provides palette,
         LocalLiquidGlass provides glass,
-        LocalLiquidGlassBackdrop provides if (glass) backdrop else null,
+        LocalRealGlassState provides glassState,
         LocalIsDarkTheme provides if (clear) true else isDark,
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier
                     .matchParentSize()
-                    .liquidGlassSource(if (glass) backdrop else null),
+                    .then(if (glassState != null) Modifier.liquefiable(glassState) else Modifier),
             ) {
                 if (clear) {
                     ClearGlassBackdrop(state.current)
@@ -399,7 +407,7 @@ private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boole
         Row(
             Modifier
                 // Rim-only capsule: buttons float in glass, no heavy dark slab.
-                .liquidGlassSlab(RoundedCornerShape(48.dp), forceDark = clear, strong = false, fill = false)
+                .clearGlass(RoundedCornerShape(48.dp), forceDark = clear, strong = false)
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(30.dp),
             verticalAlignment = Alignment.CenterVertically,

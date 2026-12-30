@@ -125,7 +125,6 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.core.graphics.scale
 import com.lastwave.app.ui.theme.drawInteractiveGlass
-import com.lastwave.app.ui.neumorphic.liquidGlassSlab
 import com.lastwave.app.ui.theme.liquidGlass
 import com.lastwave.app.ui.theme.rememberGlassInteraction
 import kotlinx.coroutines.Dispatchers
@@ -952,7 +951,7 @@ private fun FloatingNavBar(
                             LiquidGlassPreset.BottomNavigation,
                             backdrop,
                             interactionSource = dockInteraction,
-                        ).liquidGlassSlab(RoundedCornerShape(0.dp), strong = true, fill = false)
+                        )
                     } else {
                         Modifier
                     }
@@ -1074,7 +1073,6 @@ private fun FloatingNavBar(
                 tonalElevation = if (liquidGlass) 0.dp else 6.dp,
                 shadowElevation = if (liquidGlass) 0.dp else 12.dp,
                 modifier = Modifier.liquidGlassChrome(DockShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop, interactionSource = dockInteraction)
-                    .then(if (liquidGlass) Modifier.liquidGlassSlab(DockShape, strong = true, fill = false) else Modifier),
             ) {
                 Row(
                     modifier = Modifier
@@ -1145,7 +1143,6 @@ private fun FloatingNavPill(
         tonalElevation = if (liquidGlass) 0.dp else 6.dp,
         shadowElevation = if (liquidGlass) 0.dp else 12.dp,
         modifier = modifier.liquidGlassChrome(CircleShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop)
-            .then(if (liquidGlass) Modifier.liquidGlassSlab(CircleShape, strong = true, fill = false) else Modifier),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -1192,14 +1189,7 @@ private fun FloatingNavItem(
         onClick = onClick,
         shape = PillShape,
         color = backgroundColor,
-        modifier = modifier.height(48.dp)
-            .then(
-                if (selected && LocalLiquidGlass.current) {
-                    Modifier.liquidGlassSlab(PillShape, fill = false)
-                } else {
-                    Modifier
-                },
-            ),
+        modifier = modifier.height(48.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

@@ -114,8 +114,10 @@ internal object WidgetTheme {
             ColorUtils.HSLToColor(floatArrayOf(hue, saturation.coerceAtMost(maxSaturation), lightness))
         val text = tone(0.80f, 0.86f)
         return Colors(
-            surface = tone(0.80f, 0.10f),
-            primary = tone(0.60f, 0.72f),
+            // Nexa update12 glass widget: translucent surface/primary so
+            // the wallpaper shows through the glass card/buttons.
+            surface = ColorUtils.setAlphaComponent(tone(0.80f, 0.10f), 0xC8),
+            primary = ColorUtils.setAlphaComponent(tone(0.60f, 0.72f), 0xD9),
             onPrimary = tone(0.80f, 0.12f),
             text = text,
             subText = ColorUtils.setAlphaComponent(text, 0xCC),

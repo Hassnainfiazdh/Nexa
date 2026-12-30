@@ -1,10 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Equal transparent gap above and below the card. 6dp keeps 44dp art whole at the 56dp min resize height. -->
+<!-- Nexa update12 glass card: translucent alpha gradient + bright rim.
+     Runtime background tint (artwork colour) multiplies this, so the
+     gradient/stroke alpha variation reads as glass sheen + specular edge
+     over the wallpaper. Static drawable: widgets cannot refract backdrop. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:insetTop="6dp"
     android:insetBottom="6dp">
     <shape android:shape="rectangle">
         <corners android:radius="28dp" />
-        <solid android:color="@color/widget_surface" />
+        <gradient
+            android:angle="135"
+            android:startColor="#E6FFFFFF"
+            android:centerColor="#BFFFFFFF"
+            android:endColor="#8CFFFFFF"
+            android:type="linear" />
+        <stroke
+            android:width="1.5dp"
+            android:color="#FFFFFFFF" />
     </shape>
 </inset>

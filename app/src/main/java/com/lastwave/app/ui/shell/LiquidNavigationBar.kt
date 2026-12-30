@@ -61,7 +61,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.lastwave.app.ui.neumorphic.liquidGlassSlab
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquefiable
@@ -177,7 +176,6 @@ private fun LiquidNavigationBarContent(
                 .fillMaxWidth().height(railHeight)
                 .testTag("liquid_navigation_bar")
                 .railShadow()
-                .liquidGlassSlab(CircleShape, strong = true, fill = false),
         ) {
             val tabWidth = (maxWidth - 8.dp) / count
             val lensWidth = tabWidth
@@ -324,7 +322,6 @@ internal fun LiquidNavigationPill(
     val isDark = LocalIsDarkTheme.current
     Box(
         modifier.railShadow()
-            .liquidGlassSlab(CircleShape, strong = true, fill = false)
             .background(MaterialTheme.colorScheme.surface, CircleShape)
             .navigationRail(liquidState, railTint(isDark))
             .clip(CircleShape)

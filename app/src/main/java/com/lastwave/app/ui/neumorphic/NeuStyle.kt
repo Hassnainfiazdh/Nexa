@@ -196,7 +196,19 @@ fun neuColorScheme(
 fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.material3.ColorScheme {
     val base = if (isDark) state.darkColorScheme else state.lightColorScheme
     return if (state.isLastWaveTheme) {
-        val accent = if (isDark) NeuColors.Lime else base.primary
+        // Update12: a manually picked accent preset/custom colour applies
+        // even with Signature on (dark and light) — previously Signature
+        // forced lime in dark while Settings showed e.g. Ocean selected.
+        // Signature keeps its neumorphic surfaces; only the accent follows
+        // the user's pick. No manual pick -> signature lime / base primary.
+        val manualAccent = if (state.mode == com.lastwave.app.data.local.AccentMode.MANUAL) {
+            runCatching {
+                Color(android.graphics.Color.parseColor(state.accentColorHex))
+            }.getOrNull()?.takeIf { state.accentColorHex.uppercase() != "#C9FB00" }
+        } else {
+            null
+        }
+        val accent = manualAccent ?: if (isDark) NeuColors.Lime else base.primary
         val legacy = if (state.useLegacyColors) base else null
         NeuColors.applyMode(isDark, accent, amoled = state.amoled, legacyScheme = legacy)
         neuColorScheme(isDark, amoled = state.amoled, liquidGlass = state.liquidGlass, legacyScheme = legacy)
@@ -221,8 +233,12 @@ val LocalNeuPalette = staticCompositionLocalOf<NeuPalette?> { null }
 
 @Composable
 fun neuPalette(): NeuPalette = LocalNeuPalette.current ?: NeuPalette(
-    accent = NeuColors.Accent,
-    onAccent = NeuColors.OnAccent,
+    // Update12: accent follows the resolved scheme primary — the user's
+    // selected accent preset/dynamic colour in dark AND light — instead of
+    // the static NeuColors accent that stayed lime (dark Signature) or
+    // artwork-brown while another accent was selected.
+    accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+    onAccent = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
     surface = NeuColors.Surface,
     textPrimary = NeuColors.TextPrimary,
     textSecondary = NeuColors.TextSecondary,

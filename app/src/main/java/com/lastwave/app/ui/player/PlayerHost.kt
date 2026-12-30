@@ -313,6 +313,8 @@ import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.Backdrop
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
+import io.github.fletchmckee.liquid.liquefiable
+import io.github.fletchmckee.liquid.rememberLiquidState
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -490,6 +492,16 @@ fun PlayerHost(
     // Nexa note: Clear Glass mini-player uses a translucent fallback pill
     // unless Liquid Glass is on (backdrop capture is gated on it upstream).
     val miniGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported() && !webContentScreen
+    // Nexa update12: real liquid glass for the mini-player, same
+    // fletchmckee material as navigation. Content below is the liquefiable
+    // source; the mini-player sibling samples it. Clear Glass player theme
+    // also gets glass even if the Liquid Glass toggle is off.
+    val miniRealGlass = (LocalLiquidGlass.current ||
+        com.lastwave.app.ui.neumorphic.LocalPlayerTheme.current ==
+        com.lastwave.app.data.local.PlayerTheme.CLEAR_GLASS) &&
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+        !webContentScreen
+    val miniLiquidState = if (miniRealGlass) rememberLiquidState() else null
 
     // Player presentation (open / close): driven by sheet expansion progress (0..1).
     // The player slides smoothly from the bottom over the content like a native
@@ -567,6 +579,7 @@ fun PlayerHost(
         LocalBottomNavSlot provides bottomNavSlot,
         LocalChromeCollapse provides chromeCollapse,
         LocalLiquidGlassBackdrop provides (if (miniGlass) miniBackdrop else null),
+        com.lastwave.app.ui.neumorphic.LocalRealGlassState provides miniLiquidState,
     ) {
         Box(
             Modifier
@@ -587,7 +600,14 @@ fun PlayerHost(
                         }
                     },
             ) {
-                Box(Modifier.fillMaxSize().liquidGlassSource(if (miniGlass) miniBackdrop else null)) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .liquidGlassSource(if (miniGlass) miniBackdrop else null)
+                        .then(
+                            if (miniLiquidState != null) Modifier.liquefiable(miniLiquidState)
+                            else Modifier,
+                        ),
+                ) {
                     com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { !contentCovered }) {
                         content()
                     }

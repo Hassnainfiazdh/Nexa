@@ -1,4 +1,4 @@
-# Re-applies Nexa's liquid-glass slab style (update8) to LastWave files that
+# Re-applies Nexa's real liquid-glass style (update12) to LastWave files that
 # a merge re-takes or patches over: the shared glass recipe
 # (ui/theme/LiquidGlass.kt), the liquid navigation bar
 # (ui/shell/LiquidNavigationBar.kt) and the fallback navigation in the
@@ -52,20 +52,11 @@ patch('app/src/main/java/com/lastwave/app/ui/theme/LiquidGlass.kt', [
     ('const val LENS_AMOUNT_DP = 28f', 'const val LENS_AMOUNT_DP = 36f'),
 ])
 
-# 2) Liquid navigation bar: slab rim over the rail/pill, clearer rail glass,
-#    clear edge present at rest; dispersion forced to zero.
+# 2) Liquid navigation bar: clearer rail glass, zero dispersion.
+#    Update12: NO painted slab rim anywhere — navigation already uses the
+#    real fletchmckee liquid material, and player/mini-player now use the
+#    same material via Nexa-owned ui/neumorphic/ClearGlass.kt.
 patch('app/src/main/java/com/lastwave/app/ui/shell/LiquidNavigationBar.kt', [
-    ('import com.lastwave.app.ui.theme.LocalIsDarkTheme',
-     'import com.lastwave.app.ui.neumorphic.liquidGlassSlab\nimport com.lastwave.app.ui.theme.LocalIsDarkTheme'),
-    ("""            Modifier.widthIn(max = railMaxWidth)
-                .fillMaxWidth().height(railHeight)
-                .testTag("liquid_navigation_bar")
-                .railShadow(),""",
-     """            Modifier.widthIn(max = railMaxWidth)
-                .fillMaxWidth().height(railHeight)
-                .testTag("liquid_navigation_bar")
-                .railShadow()
-                .liquidGlassSlab(CircleShape, strong = true, fill = false),"""),
     ('refraction = 0.08f + 0.37f * amount', 'refraction = 0.14f + 0.40f * amount'),
     ('curve = 0.04f + 0.16f * amount', 'curve = 0.08f + 0.16f * amount'),
     ('edge = 0.012f + 0.023f * amount', 'edge = 0.030f + 0.030f * amount'),
@@ -73,62 +64,53 @@ patch('app/src/main/java/com/lastwave/app/ui/shell/LiquidNavigationBar.kt', [
                             dispersion = 0.14f * amount""",
      """                            // Nexa update11: zero color dispersion, clear edge only.
                             dispersion = 0f"""),
-    ("""        modifier.railShadow()
-            .background(MaterialTheme.colorScheme.surface, CircleShape)""",
-     """        modifier.railShadow()
-            .liquidGlassSlab(CircleShape, strong = true, fill = false)
-            .background(MaterialTheme.colorScheme.surface, CircleShape)"""),
     ('private fun Modifier.navigationRail(state: LiquidState, color: Color, blurRadius: Dp = 12.dp): Modifier = liquid(state) {',
      'private fun Modifier.navigationRail(state: LiquidState, color: Color, blurRadius: Dp = 7.dp): Modifier = liquid(state) {'),
     ('refraction = 0.07f', 'refraction = 0.14f'),
     ('curve = 0.12f', 'curve = 0.20f'),
     ('edge = 0.012f', 'edge = 0.030f'),
     ('saturation = 1.1f', 'saturation = 1.15f'),
-    ('dispersion = 0.01f', 'dispersion = 0f'),  # update11: zero dispersion
+    ('dispersion = 0.01f', 'dispersion = 0f'),
 ])
 
-# 3) Fallback navigation (CUSTOM MainShell.kt, re-taken fresh each merge):
-#    slab rim on the MD3 bar, the floating dock, the collapsed pill and the
-#    selected dock item, whenever Liquid Glass is on.
-patch('app/src/main/java/com/lastwave/app/ui/shell/MainShell.kt', [
-    ('import com.lastwave.app.ui.theme.liquidGlass\n',
-     'import com.lastwave.app.ui.neumorphic.liquidGlassSlab\nimport com.lastwave.app.ui.theme.liquidGlass\n'),
-    ("""                        Modifier.liquidGlassChrome(
-                            RoundedCornerShape(0.dp),
-                            liquidGlass,
-                            LiquidGlassPreset.BottomNavigation,
-                            backdrop,
-                            interactionSource = dockInteraction,
-                        )""",
-     """                        Modifier.liquidGlassChrome(
-                            RoundedCornerShape(0.dp),
-                            liquidGlass,
-                            LiquidGlassPreset.BottomNavigation,
-                            backdrop,
-                            interactionSource = dockInteraction,
-                        ).liquidGlassSlab(RoundedCornerShape(0.dp), strong = true, fill = false)"""),
-    ('modifier = Modifier.liquidGlassChrome(DockShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop, interactionSource = dockInteraction),',
-     'modifier = Modifier.liquidGlassChrome(DockShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop, interactionSource = dockInteraction)\n                    .then(if (liquidGlass) Modifier.liquidGlassSlab(DockShape, strong = true, fill = false) else Modifier),'),
-    ('modifier = modifier.liquidGlassChrome(CircleShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop),',
-     'modifier = modifier.liquidGlassChrome(CircleShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop)\n            .then(if (liquidGlass) Modifier.liquidGlassSlab(CircleShape, strong = true, fill = false) else Modifier),'),
-    ("""    Surface(
-        onClick = onClick,
-        shape = PillShape,
-        color = backgroundColor,
-        modifier = modifier.height(48.dp),
-    ) {""",
-     """    Surface(
-        onClick = onClick,
-        shape = PillShape,
-        color = backgroundColor,
-        modifier = modifier.height(48.dp)
-            .then(
-                if (selected && LocalLiquidGlass.current) {
-                    Modifier.liquidGlassSlab(PillShape, fill = false)
-                } else {
-                    Modifier
-                },
-            ),
-    ) {"""),
+# 3) PlayerHost (CUSTOM, re-taken fresh each merge): real liquid-glass
+#    source for the mini-player + LocalRealGlassState provider.
+patch('app/src/main/java/com/lastwave/app/ui/player/PlayerHost.kt', [
+    ('import com.lastwave.app.ui.theme.rememberLayerBackdrop',
+     'import com.lastwave.app.ui.theme.rememberLayerBackdrop\nimport io.github.fletchmckee.liquid.liquefiable\nimport io.github.fletchmckee.liquid.rememberLiquidState'),
+    ('    val miniGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported() && !webContentScreen',
+     """    val miniGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported() && !webContentScreen
+    // Nexa update12: real liquid glass for the mini-player, same
+    // fletchmckee material as navigation. Content below is the liquefiable
+    // source; the mini-player sibling samples it. Clear Glass player theme
+    // also gets glass even if the Liquid Glass toggle is off.
+    val miniRealGlass = (LocalLiquidGlass.current ||
+        com.lastwave.app.ui.neumorphic.LocalPlayerTheme.current ==
+        com.lastwave.app.data.local.PlayerTheme.CLEAR_GLASS) &&
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+        !webContentScreen
+    val miniLiquidState = if (miniRealGlass) rememberLiquidState() else null"""),
+    ('        LocalLiquidGlassBackdrop provides (if (miniGlass) miniBackdrop else null),',
+     """        LocalLiquidGlassBackdrop provides (if (miniGlass) miniBackdrop else null),
+        com.lastwave.app.ui.neumorphic.LocalRealGlassState provides miniLiquidState,"""),
+    ('Box(Modifier.fillMaxSize().liquidGlassSource(if (miniGlass) miniBackdrop else null)) {',
+     """Box(
+                    Modifier.fillMaxSize()
+                        .liquidGlassSource(if (miniGlass) miniBackdrop else null)
+                        .then(
+                            if (miniLiquidState != null) Modifier.liquefiable(miniLiquidState)
+                            else Modifier,
+                        ),
+                ) {"""),
 ])
+
+# 4) Accent hex must stay visible with Signature on (update12), so the
+#    picked accent applies in the player instead of forced lime.
+patch('app/src/main/java/com/lastwave/app/data/repository/ThemeRepository.kt', [
+    ('            accentColorHex = if (isLastWave) "#C9FB00" else prefs.accentColor,',
+     """            // Nexa update12: keep the user's picked accent hex visible even
+            // with Signature on, so applyNexaTheme can apply it and Settings
+            // checkmarks match what the player actually uses.
+            accentColorHex = prefs.accentColor,"""),
+], required=False)
 print('glass hook done')

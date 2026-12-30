@@ -26,6 +26,11 @@ private fun Outline.slabPath(): Path = Path().apply {
 }
 
 /**
+ * DEPRECATED update12: painted slab layer removed from every surface.
+ * Real glass is now fletchmckee liquid via [clearGlass] (same material as
+ * navigation). This file is kept only because snapshot pushes cannot
+ * delete files; do not use.
+ *
  * Nexa liquid-glass slab material (update8), modelled on the reference
  * dashboard Hassnain sent: a thick transparent pane with real depth, a
  * bright clear/white specular refractive rim, no chromatic colour, specular
