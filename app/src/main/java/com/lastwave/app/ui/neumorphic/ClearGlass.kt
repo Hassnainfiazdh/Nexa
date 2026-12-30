@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Path
@@ -129,7 +130,7 @@ fun Modifier.clearGlass(
                 }
             }
             .then(
-                if (fullPlayer) Modifier.waterGlassOverlay(shape, ripple.value) {
+                if (fullPlayer) Modifier.waterGlassOverlay(shape, ripple.value, dark) {
                     rippleScope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(650)) }
                 } else Modifier,
             )
@@ -185,18 +186,27 @@ fun Modifier.clearGlass(
                 ),
                 shape = shape,
             )
+            .then(
+                if (fullPlayer) Modifier.waterGlassOverlay(shape, ripple.value, dark) {
+                    rippleScope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(650)) }
+                } else Modifier,
+            )
     }
 }
 
 
 /**
- * Water/gloss overlay for full-player clear glass (update19): diagonal
- * specular streak, glowing corners, inner bottom shadow, expanding
- * ripple rings on press. White/black highlights only; body stays clear.
+ * Water-droplet / bubble overlay for full-player clear glass (update21,
+ * Hassnain's AI screenshot): spherical glossy bubble — bright top-left
+ * specular spot, thick bright rim edge, darker inner bottom, clear
+ * transparent centre showing the background, 3D sphere depth.
+ * White/black shading only, no rainbow, centre stays clear (not milky).
+ * Large surfaces (artwork frame) get only a faint sheen, no bubble spot.
  */
 private fun Modifier.waterGlassOverlay(
     shape: Shape,
     rippleProgress: Float,
+    dark: Boolean,
     onPress: () -> Unit,
 ): Modifier = this
     .clip(shape)
@@ -213,59 +223,132 @@ private fun Modifier.waterGlassOverlay(
         val w = size.width
         val h = size.height
         val m = if (w < h) w else h
-        // Diagonal sheen.
+        val pill = w > h * 1.3f
+        val bubble = m <= 170.dp.toPx()
+        // Spherical shading: clear centre, darkening toward the rim so
+        // the element reads as a sphere, not a flat disc.
+        if (bubble) {
+            drawOval(
+                brush = Brush.radialGradient(
+                    listOf(
+                        Color.Transparent,
+                        Color.Transparent,
+                        Color.Black.copy(alpha = if (dark) 0.10f else 0.05f),
+                        Color.Black.copy(alpha = if (dark) 0.30f else 0.14f),
+                    ),
+                    center = Offset(w * 0.42f, h * 0.38f),
+                    radius = m * 0.72f,
+                ),
+                size = Size(w, h),
+            )
+        }
+        // Faint diagonal sheen (kept low so centre stays clear).
         drawRect(
             brush = Brush.linearGradient(
                 listOf(
-                    Color.White.copy(alpha = 0.16f),
-                    Color.White.copy(alpha = 0.04f),
+                    Color.White.copy(alpha = 0.08f),
                     Color.Transparent,
                 ),
                 start = Offset(0f, 0f),
                 end = Offset(w * 0.9f, h * 0.9f),
             ),
         )
-        // Inner bottom shadow for depth.
+        // Darker inner bottom (sphere underside).
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(Color.Transparent, Color.Black.copy(alpha = 0.16f)),
-                startY = h * 0.55f,
+                listOf(Color.Transparent, Color.Black.copy(alpha = if (dark) 0.30f else 0.16f)),
+                startY = h * 0.52f,
                 endY = h,
             ),
         )
-        // Diagonal specular light streak (reel ref).
-        drawRect(
-            brush = Brush.linearGradient(
+        if (bubble) {
+            // Thick bright rim edge, brightest top-left / bottom-right.
+            val rimWidth = m * 0.05f
+            val rimBrush = Brush.sweepGradient(
                 listOf(
-                    Color.Transparent,
-                    Color.White.copy(alpha = 0.05f),
-                    Color.White.copy(alpha = 0.22f),
-                    Color.White.copy(alpha = 0.05f),
-                    Color.Transparent,
+                    Color.White.copy(alpha = if (dark) 0.55f else 0.75f),
+                    Color.White.copy(alpha = if (dark) 0.95f else 1.0f),
+                    Color.White.copy(alpha = if (dark) 0.35f else 0.45f),
+                    Color.White.copy(alpha = if (dark) 0.75f else 0.85f),
+                    Color.White.copy(alpha = if (dark) 0.55f else 0.75f),
                 ),
-                start = Offset(w * 0.15f, 0f),
-                end = Offset(w * 0.85f, h),
-            ),
-        )
-        // Glowing corners.
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color.White.copy(alpha = 0.35f), Color.Transparent),
-                center = Offset(w * 0.12f, h * 0.08f),
-                radius = m * 0.55f,
-            ),
-            radius = m * 0.55f,
-            center = Offset(w * 0.12f, h * 0.08f),
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color.White.copy(alpha = 0.25f), Color.Transparent),
-                center = Offset(w * 0.88f, h * 0.92f),
-                radius = m * 0.55f,
-            ),
-            radius = m * 0.55f,
-            center = Offset(w * 0.88f, h * 0.92f),
-        )
+                center = Offset(w / 2f, h / 2f),
+            )
+            if (pill) {
+                drawRoundRect(
+                    brush = rimBrush,
+                    topLeft = Offset(rimWidth / 2f, rimWidth / 2f),
+                    size = Size(w - rimWidth, h - rimWidth),
+                    cornerRadius = CornerRadius(h / 2f, h / 2f),
+                    style = Stroke(width = rimWidth),
+                )
+            } else {
+                drawOval(
+                    brush = rimBrush,
+                    topLeft = Offset(rimWidth / 2f, rimWidth / 2f),
+                    size = Size(w - rimWidth, h - rimWidth),
+                    style = Stroke(width = rimWidth),
+                )
+            }
+            // Inner rim line for glass thickness.
+            val innerInset = m * 0.075f
+            if (pill) {
+                drawRoundRect(
+                    color = Color.White.copy(alpha = if (dark) 0.28f else 0.40f),
+                    topLeft = Offset(innerInset, innerInset),
+                    size = Size(w - innerInset * 2f, h - innerInset * 2f),
+                    cornerRadius = CornerRadius(h / 2f, h / 2f),
+                    style = Stroke(width = m * 0.018f),
+                )
+            } else {
+                drawOval(
+                    color = Color.White.copy(alpha = if (dark) 0.28f else 0.40f),
+                    topLeft = Offset(innerInset, innerInset),
+                    size = Size(w - innerInset * 2f, h - innerInset * 2f),
+                    style = Stroke(width = m * 0.018f),
+                )
+            }
+            // Crescent highlight along the top edge.
+            drawArc(
+                color = Color.White.copy(alpha = if (dark) 0.50f else 0.65f),
+                startAngle = 165f,
+                sweepAngle = 130f,
+                useCenter = false,
+                topLeft = Offset(m * 0.10f, m * 0.10f),
+                size = Size(w - m * 0.20f, h - m * 0.20f),
+                style = Stroke(width = m * 0.035f),
+            )
+            // Bottom bounce reflection.
+            drawArc(
+                color = Color.White.copy(alpha = if (dark) 0.22f else 0.30f),
+                startAngle = 25f,
+                sweepAngle = 110f,
+                useCenter = false,
+                topLeft = Offset(m * 0.12f, m * 0.12f),
+                size = Size(w - m * 0.24f, h - m * 0.24f),
+                style = Stroke(width = m * 0.028f),
+            )
+            // Bright top-left specular spot (the bubble highlight).
+            val spotCenter = Offset(w * (if (pill) 0.22f else 0.30f), h * 0.24f)
+            drawOval(
+                brush = Brush.radialGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.White.copy(alpha = 0.35f),
+                        Color.Transparent,
+                    ),
+                    center = spotCenter,
+                    radius = m * 0.30f,
+                ),
+                topLeft = Offset(spotCenter.x - m * 0.30f, spotCenter.y - m * 0.22f),
+                size = Size(m * 0.60f, m * 0.44f),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.90f),
+                radius = m * 0.055f,
+                center = Offset(spotCenter.x - m * 0.04f, spotCenter.y - m * 0.03f),
+            )
+        }
         // Water ripple rings on press.
         if (rippleProgress < 1f) {
             val fade = 1f - rippleProgress
