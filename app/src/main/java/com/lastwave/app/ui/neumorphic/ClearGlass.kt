@@ -48,7 +48,7 @@ fun Modifier.clearGlass(
                 backdrop = backdrop,
                 forceDark = forceDark,
             )
-            .liquidGlassSlab(shape, forceDark = true, strong = strong, fill = false)
+            .liquidGlassSlab(shape, forceDark = true, strong = strong, fill = true)
     } else {
         this.liquidGlassSlab(shape, forceDark = forceDark, strong = strong, fill = true)
     }

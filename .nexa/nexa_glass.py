@@ -38,12 +38,15 @@ def patch(rel, pairs, required=True):
 
 # 1) Shared recipe: less frost, clearer refraction, more saturation.
 patch('app/src/main/java/com/lastwave/app/ui/theme/LiquidGlass.kt', [
-    ('const val BLUR_BASE_DP = 12f', 'const val BLUR_BASE_DP = 7f // Nexa update8: clear slab, not flat frost'),
-    ('const val BLUR_BRIGHT_DP = 20f', 'const val BLUR_BRIGHT_DP = 12f'),
-    ('const val BLUR_DARK_DP = 6f', 'const val BLUR_DARK_DP = 4f'),
-    ('const val SATURATION = 1.1f', 'const val SATURATION = 1.25f'),
+    ('const val BLUR_BASE_DP = 12f', 'const val BLUR_BASE_DP = 4f // Nexa update9: clear slab, not flat frost'),
+    ('const val BLUR_BRIGHT_DP = 20f', 'const val BLUR_BRIGHT_DP = 8f'),
+    ('const val BLUR_DARK_DP = 6f', 'const val BLUR_DARK_DP = 2.5f'),
+    ('const val SATURATION = 1.1f', 'const val SATURATION = 1.4f'),
     ('const val LENS_DIVISOR = 6f', 'const val LENS_DIVISOR = 4.5f // Nexa update8: stronger edge refraction'),
     ('const val BLUR_DP = 24f', 'const val BLUR_DP = 16f'),
+    ('const val BRIGHTNESS = 0.05f', 'const val BRIGHTNESS = 0.10f'),
+    ('const val MIN_SCRIM = 0.18f', 'const val MIN_SCRIM = 0.04f // Nexa update9: see-through body, not opaque disc'),
+    ('const val MAX_SCRIM = 0.56f', 'const val MAX_SCRIM = 0.22f'),
     ('const val LENS_HEIGHT_DP = 14f', 'const val LENS_HEIGHT_DP = 18f'),
     ('const val LENS_AMOUNT_DP = 28f', 'const val LENS_AMOUNT_DP = 36f'),
 ])

@@ -99,7 +99,7 @@ fun NeuMiniPlayer(
                             else Modifier.neuRaised(CircleShape, 6.dp, palette.accent),
                         )
                         .clip(CircleShape)
-                        .background(palette.accent.copy(alpha = if (glass) 0.62f else 1f))
+                        .background(palette.accent.copy(alpha = if (glass) 0.34f else 1f))
                         .clickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
                 ) {

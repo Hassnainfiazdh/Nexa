@@ -376,12 +376,12 @@ private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boole
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            lerp(palette.accent, Color.White, 0.25f).copy(alpha = if (glass) 0.66f else 1f),
-                            palette.accent.copy(alpha = if (glass) 0.58f else 1f),
+                            lerp(palette.accent, Color.White, 0.25f).copy(alpha = if (glass) 0.38f else 1f),
+                            palette.accent.copy(alpha = if (glass) 0.30f else 1f),
                         ),
                     ),
                 )
-                .border(1.dp, Color.White.copy(alpha = if (glass) 0.45f else 0f), CircleShape)
+                .border(2.dp, Color.White.copy(alpha = if (glass) 0.85f else 0f), CircleShape)
                 .clickable {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     player.togglePlayPause()
@@ -398,8 +398,9 @@ private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boole
         // Floating glass capsule hosting the transport controls.
         Row(
             Modifier
-                .clearGlass(RoundedCornerShape(48.dp), forceDark = clear, strong = clear)
-                .padding(horizontal = 22.dp, vertical = 14.dp),
+                // Rim-only capsule: buttons float in glass, no heavy dark slab.
+                .liquidGlassSlab(RoundedCornerShape(48.dp), forceDark = clear, strong = false, fill = false)
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(30.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

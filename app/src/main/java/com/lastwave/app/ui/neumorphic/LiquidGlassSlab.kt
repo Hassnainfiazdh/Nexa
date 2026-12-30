@@ -52,7 +52,7 @@ fun Modifier.liquidGlassSlab(
     fill: Boolean = true,
 ): Modifier {
     val dark = forceDark || LocalIsDarkTheme.current
-    val chromaticAlpha = if (dark) 0.60f else 0.50f
+    val chromaticAlpha = if (dark) 0.95f else 0.80f
     val chromatic = listOf(
         Color(0xFF7DE8FF).copy(alpha = chromaticAlpha),
         Color(0xFF8FA8FF).copy(alpha = chromaticAlpha),
@@ -76,9 +76,9 @@ fun Modifier.liquidGlassSlab(
                 val body = if (dark) {
                     Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = if (strong) 0.20f else 0.14f),
-                            Color.White.copy(alpha = if (strong) 0.08f else 0.05f),
-                            Color.Black.copy(alpha = 0.10f),
+                            Color.White.copy(alpha = if (strong) 0.16f else 0.10f),
+                            Color.White.copy(alpha = if (strong) 0.05f else 0.03f),
+                            Color.Black.copy(alpha = 0.04f),
                         ),
                     )
                 } else {
@@ -95,7 +95,7 @@ fun Modifier.liquidGlassSlab(
                 clipPath(path) {
                     drawRect(
                         brush = Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = if (dark) 0.16f else 0.34f),
+                            0f to Color.White.copy(alpha = if (dark) 0.30f else 0.40f),
                             0.45f to Color.Transparent,
                         ),
                         size = size,
@@ -105,7 +105,16 @@ fun Modifier.liquidGlassSlab(
             drawContent()
             // Refractive rim: chromatic sweep under a specular highlight,
             // then a scaled inner stroke for slab thickness/depth.
-            val rimWidth = (if (strong) 2.6f else 2.0f).dp.toPx()
+            val rimWidth = (if (strong) 4.2f else 3.2f).dp.toPx()
+            // Outer refractive glow so the slab edge reads thick, not a hairline.
+            drawPath(
+                path = path,
+                brush = Brush.sweepGradient(
+                    colors = chromatic.map { it.copy(alpha = it.alpha * 0.35f) },
+                    center = Offset(size.width / 2f, size.height / 2f),
+                ),
+                style = Stroke(width = rimWidth * 2.2f),
+            )
             drawPath(
                 path = path,
                 brush = Brush.sweepGradient(
@@ -130,7 +139,7 @@ fun Modifier.liquidGlassSlab(
                     start = Offset(0f, 0f),
                     end = Offset(size.width, size.height),
                 ),
-                style = Stroke(width = rimWidth * 0.55f),
+                style = Stroke(width = rimWidth * 0.65f),
             )
             if (size.minDimension > 28.dp.toPx()) {
                 withTransform({
@@ -142,8 +151,8 @@ fun Modifier.liquidGlassSlab(
                 }) {
                     drawPath(
                         path = path,
-                        color = Color.White.copy(alpha = if (dark) 0.20f else 0.38f),
-                        style = Stroke(width = 1.dp.toPx()),
+                        color = Color.White.copy(alpha = if (dark) 0.45f else 0.50f),
+                        style = Stroke(width = 1.6.dp.toPx()),
                     )
                 }
             }

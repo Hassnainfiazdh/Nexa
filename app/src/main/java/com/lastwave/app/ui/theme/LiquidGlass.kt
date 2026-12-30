@@ -444,18 +444,18 @@ fun rememberGlassInteraction(): GlassInteraction {
  * defined here once and cannot drift between the two [liquidGlass] overloads.
  */
 private object GlassRecipe {
-    const val BLUR_BASE_DP = 7f // Nexa update8: clear slab, not flat frost
-    const val BLUR_BRIGHT_DP = 12f
-    const val BLUR_DARK_DP = 4f
+    const val BLUR_BASE_DP = 4f // Nexa update9: clear slab, not flat frost
+    const val BLUR_BRIGHT_DP = 8f
+    const val BLUR_DARK_DP = 2.5f
 
-    const val BRIGHTNESS = 0.05f
+    const val BRIGHTNESS = 0.10f
     const val CONTRAST = 1f
-    const val SATURATION = 1.25f
+    const val SATURATION = 1.4f
 
     const val LENS_DIVISOR = 4.5f // Nexa update8: stronger edge refraction
 
-    const val MIN_SCRIM = 0.18f
-    const val MAX_SCRIM = 0.56f
+    const val MIN_SCRIM = 0.04f // Nexa update9: see-through body, not opaque disc
+    const val MAX_SCRIM = 0.22f
 
     const val PRESS_BLUR_DP = 2f
 }
