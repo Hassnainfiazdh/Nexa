@@ -18,7 +18,7 @@ val LocalPlayerTheme = staticCompositionLocalOf { PlayerTheme.NEUMORPHIC }
 /**
  * Nexa liquid-glass material for player / mini-player chrome (update8).
  *
- * Style: thick transparent slab with refractive chromatic rim and specular
+ * Style: thick transparent slab with clear white refractive rim, no chromatic colour and specular
  * border highlights (see [liquidGlassSlab]), inner controls floating inside
  * the glass — not flat frosted blur. Each button/pill is glass itself.
  *

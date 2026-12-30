@@ -450,7 +450,7 @@ private object GlassRecipe {
 
     const val BRIGHTNESS = 0.10f
     const val CONTRAST = 1f
-    const val SATURATION = 1.4f
+    const val SATURATION = 1.15f // Nexa update11: clear glass, no colour boost
 
     const val LENS_DIVISOR = 4.5f // Nexa update8: stronger edge refraction
 
@@ -609,7 +609,7 @@ fun Modifier.headerLiquidGlass(
 
 private object HeaderGlassRecipe {
     const val BLUR_DP = 16f
-    const val SATURATION = 1.6f
+    const val SATURATION = 1.2f
     const val BRIGHTNESS_DARK = 0f
     const val BRIGHTNESS_LIGHT = 0.04f
     const val TINT_DARK = 0.30f

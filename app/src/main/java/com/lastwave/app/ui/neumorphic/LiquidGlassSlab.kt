@@ -28,7 +28,7 @@ private fun Outline.slabPath(): Path = Path().apply {
 /**
  * Nexa liquid-glass slab material (update8), modelled on the reference
  * dashboard Hassnain sent: a thick transparent pane with real depth, a
- * bright refractive rim carrying a subtle rainbow chromatic edge, specular
+ * bright clear/white specular refractive rim, no chromatic colour, specular
  * highlights along the border, a see-through tinted body and inner elements
  * floating inside the glass. This is deliberately NOT flat frosted blur:
  * the body stays translucent and the edge does the work.
@@ -37,7 +37,7 @@ private fun Outline.slabPath(): Path = Path().apply {
  * capsule/disc around the controls). The rim is drawn over the content, so
  * it stays visible even when a caller paints an accent tint inside.
  *
- * Light mode keeps a translucent-white body with a defined slate/chromatic
+ * Light mode keeps a translucent-white body with a defined neutral slate
  * rim and dark icon/text tints from the palette, so it never washes out
  * into the opaque gray discs of the pre-update7 recipe. Dark mode uses a
  * faint white body over black/artwork with a brighter rim.
@@ -57,19 +57,10 @@ fun Modifier.liquidGlassSlab(
     // callers that apply the slab unconditionally (navigation).
     if (!LocalLiquidGlass.current && !forceDark) return this
     val dark = forceDark || LocalIsDarkTheme.current
-    // Light mode needs saturated, darker chromatic colours: the pastel rim
-    // vanished against the pale background (washed-out white discs).
-    val chromatic = if (dark) {
-        listOf(
-            Color(0xFF7DE8FF), Color(0xFF8FA8FF), Color(0xFFFF9DE2),
-            Color(0xFFFFE29D), Color(0xFF9DFFC4), Color(0xFF7DE8FF),
-        ).map { it.copy(alpha = 0.95f) }
-    } else {
-        listOf(
-            Color(0xFF0091C8), Color(0xFF3D5AFE), Color(0xFFD81B9E),
-            Color(0xFFE65100), Color(0xFF00897B), Color(0xFF0091C8),
-        ).map { it.copy(alpha = 0.85f) }
-    }
+    // Update11: NO chromatic/rainbow rim at all (Hassnain correction,
+    // 2026-12-30: reference reel has no colorful borders). Rim is a
+    // clear/white specular refractive edge only; light mode gets a
+    // neutral slate edge for definition. Zero color dispersion.
     return this
         .shadow(
             elevation = if (strong) 10.dp else 6.dp,
@@ -107,7 +98,7 @@ fun Modifier.liquidGlassSlab(
                 clipPath(path) {
                     drawRect(
                         brush = Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = if (dark) 0.30f else 0.40f),
+                            0f to Color.White.copy(alpha = if (dark) 0.22f else 0.32f),
                             0.45f to Color.Transparent,
                         ),
                         size = size,
@@ -115,43 +106,32 @@ fun Modifier.liquidGlassSlab(
                 }
             }
             drawContent()
-            // Refractive rim: chromatic sweep under a specular highlight,
+            // Refractive rim: clear specular highlight,
             // then a scaled inner stroke for slab thickness/depth.
-            val rimWidth = (if (strong) 4.2f else 3.2f).dp.toPx()
-            // Outer refractive glow so the slab edge reads thick, not a hairline.
+            val rimWidth = (if (strong) 2.2f else 1.6f).dp.toPx()
+            // Faint clear halo so the thick edge catches light.
             drawPath(
                 path = path,
-                brush = Brush.sweepGradient(
-                    colors = chromatic.map { it.copy(alpha = it.alpha * 0.35f) },
-                    center = Offset(size.width / 2f, size.height / 2f),
-                ),
-                style = Stroke(width = rimWidth * 2.2f),
-            )
-            drawPath(
-                path = path,
-                brush = Brush.sweepGradient(
-                    colors = chromatic,
-                    center = Offset(size.width / 2f, size.height / 2f),
-                ),
-                style = Stroke(width = rimWidth),
+                color = Color.White.copy(alpha = if (dark) 0.10f else 0.18f),
+                style = Stroke(width = rimWidth * 1.8f),
             )
             drawPath(
                 path = path,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = if (dark) 0.85f else 0.95f),
+                        Color.White.copy(alpha = if (dark) 0.75f else 0.90f),
                         Color.White.copy(alpha = 0.08f),
                         if (dark) {
                             Color.White.copy(alpha = 0.38f)
                         } else {
-                            Color(0xFF33415E).copy(alpha = 0.75f)
+                            Color(0xFF33415E).copy(alpha = 0.55f)
                         },
-                        Color.White.copy(alpha = if (dark) 0.55f else 0.70f),
+                        Color.White.copy(alpha = if (dark) 0.45f else 0.60f),
                     ),
                     start = Offset(0f, 0f),
                     end = Offset(size.width, size.height),
                 ),
-                style = Stroke(width = rimWidth * 0.65f),
+                style = Stroke(width = rimWidth * 0.8f),
             )
             if (size.minDimension > 28.dp.toPx()) {
                 withTransform({
@@ -163,8 +143,8 @@ fun Modifier.liquidGlassSlab(
                 }) {
                     drawPath(
                         path = path,
-                        color = Color.White.copy(alpha = if (dark) 0.45f else 0.50f),
-                        style = Stroke(width = 1.6.dp.toPx()),
+                        color = Color.White.copy(alpha = if (dark) 0.30f else 0.35f),
+                        style = Stroke(width = 1.0.dp.toPx()),
                     )
                 }
             }

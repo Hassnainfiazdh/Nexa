@@ -302,8 +302,8 @@ private fun LiquidNavigationBarContent(
                             refraction = 0.14f + 0.40f * amount
                             curve = 0.08f + 0.16f * amount
                             edge = 0.030f + 0.030f * amount
-                            // Nexa update8: chromatic rim visible at rest, stronger on scrub.
-                            dispersion = 0.05f + 0.15f * amount
+                            // Nexa update11: zero color dispersion, clear edge only.
+                            dispersion = 0f
                             saturation = 1.10f
                             tint = Color.White.copy(alpha = if (isDark) 0.012f else 0.018f)
                         },
@@ -365,7 +365,7 @@ private fun Modifier.navigationRail(state: LiquidState, color: Color, blurRadius
     refraction = 0.14f
     curve = 0.20f
     edge = 0.030f
-    saturation = 1.25f
-    dispersion = 0.05f
+    saturation = 1.15f
+    dispersion = 0f
     tint = color
 }

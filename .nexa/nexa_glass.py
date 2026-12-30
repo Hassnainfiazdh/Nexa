@@ -6,7 +6,7 @@
 # ui/neumorphic/LiquidGlassSlab.kt and survives merges untouched; this hook
 # only re-points upstream surfaces at it and re-tunes the upstream recipe
 # from flat frost toward clear refraction (lower blur, stronger lens,
-# chromatic edge). Idempotent: safe to run on an already-patched tree.
+# clear white edge, zero dispersion). Idempotent: safe to run on an already-patched tree.
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -41,10 +41,11 @@ patch('app/src/main/java/com/lastwave/app/ui/theme/LiquidGlass.kt', [
     ('const val BLUR_BASE_DP = 12f', 'const val BLUR_BASE_DP = 4f // Nexa update9: clear slab, not flat frost'),
     ('const val BLUR_BRIGHT_DP = 20f', 'const val BLUR_BRIGHT_DP = 8f'),
     ('const val BLUR_DARK_DP = 6f', 'const val BLUR_DARK_DP = 2.5f'),
-    ('const val SATURATION = 1.1f', 'const val SATURATION = 1.4f'),
+    ('const val SATURATION = 1.1f', 'const val SATURATION = 1.15f // Nexa update11: clear glass, no colour boost'),
     ('const val LENS_DIVISOR = 6f', 'const val LENS_DIVISOR = 4.5f // Nexa update8: stronger edge refraction'),
     ('const val BLUR_DP = 24f', 'const val BLUR_DP = 16f'),
     ('const val BRIGHTNESS = 0.05f', 'const val BRIGHTNESS = 0.10f'),
+    ('const val SATURATION = 1.6f', 'const val SATURATION = 1.2f'),
     ('const val MIN_SCRIM = 0.18f', 'const val MIN_SCRIM = 0.04f // Nexa update9: see-through body, not opaque disc'),
     ('const val MAX_SCRIM = 0.56f', 'const val MAX_SCRIM = 0.22f'),
     ('const val LENS_HEIGHT_DP = 14f', 'const val LENS_HEIGHT_DP = 18f'),
@@ -52,7 +53,7 @@ patch('app/src/main/java/com/lastwave/app/ui/theme/LiquidGlass.kt', [
 ])
 
 # 2) Liquid navigation bar: slab rim over the rail/pill, clearer rail glass,
-#    chromatic edge present at rest (not only while scrubbing).
+#    clear edge present at rest; dispersion forced to zero.
 patch('app/src/main/java/com/lastwave/app/ui/shell/LiquidNavigationBar.kt', [
     ('import com.lastwave.app.ui.theme.LocalIsDarkTheme',
      'import com.lastwave.app.ui.neumorphic.liquidGlassSlab\nimport com.lastwave.app.ui.theme.LocalIsDarkTheme'),
@@ -70,8 +71,8 @@ patch('app/src/main/java/com/lastwave/app/ui/shell/LiquidNavigationBar.kt', [
     ('edge = 0.012f + 0.023f * amount', 'edge = 0.030f + 0.030f * amount'),
     ("""                            // Chromatic separation belongs to manipulation, not rest.
                             dispersion = 0.14f * amount""",
-     """                            // Nexa update8: chromatic rim visible at rest, stronger on scrub.
-                            dispersion = 0.05f + 0.15f * amount"""),
+     """                            // Nexa update11: zero color dispersion, clear edge only.
+                            dispersion = 0f"""),
     ("""        modifier.railShadow()
             .background(MaterialTheme.colorScheme.surface, CircleShape)""",
      """        modifier.railShadow()
@@ -82,8 +83,8 @@ patch('app/src/main/java/com/lastwave/app/ui/shell/LiquidNavigationBar.kt', [
     ('refraction = 0.07f', 'refraction = 0.14f'),
     ('curve = 0.12f', 'curve = 0.20f'),
     ('edge = 0.012f', 'edge = 0.030f'),
-    ('saturation = 1.1f', 'saturation = 1.25f'),
-    ('dispersion = 0.01f', 'dispersion = 0.05f'),
+    ('saturation = 1.1f', 'saturation = 1.15f'),
+    ('dispersion = 0.01f', 'dispersion = 0f'),  # update11: zero dispersion
 ])
 
 # 3) Fallback navigation (CUSTOM MainShell.kt, re-taken fresh each merge):
