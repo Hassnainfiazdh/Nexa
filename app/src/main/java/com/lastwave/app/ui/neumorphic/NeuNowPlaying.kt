@@ -58,7 +58,7 @@ import io.github.fletchmckee.liquid.liquefiable
 import io.github.fletchmckee.liquid.rememberLiquidState
 import kotlinx.coroutines.flow.StateFlow
 
-private fun fmt(ms: Long): String {
+internal fun fmtMs(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return "%d:%02d".format(s / 60, s % 60)
 }
@@ -95,7 +95,8 @@ fun NeuNowPlaying(
 ) {
     var showList by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
-    val clear = playerTheme == PlayerTheme.CLEAR_GLASS
+    val total = playerTheme == PlayerTheme.TOTAL_GLASS
+    val clear = playerTheme == PlayerTheme.CLEAR_GLASS || total
     val liquid = LocalLiquidGlass.current
     val glass = clear || liquid
     val isDark = LocalIsDarkTheme.current
@@ -184,7 +185,14 @@ fun NeuNowPlaying(
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "neu-view",
                 ) { list ->
-                    if (!list) {
+                    if (!list && total) {
+                        TotalGlassView(
+                            state, progressState, player,
+                            onBack = onCollapse, onMenu = { showList = true },
+                            isLiked = isLiked, onToggleLiked = onToggleLiked,
+                            onLyrics = { showLyrics = true },
+                        )
+                    } else if (!list) {
                         PlayingNowView(
                             state, progressState, player,
                             onBack = onCollapse, onMenu = { showList = true },
@@ -280,7 +288,7 @@ internal fun NeuIconButton(
 }
 
 @Composable
-private fun TopBar(title: String, onBack: () -> Unit, onMenu: (() -> Unit)?, glass: Boolean, clear: Boolean) {
+internal fun TopBar(title: String, onBack: () -> Unit, onMenu: (() -> Unit)?, glass: Boolean, clear: Boolean) {
     val palette = neuPalette()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         NeuIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", glass = glass, clear = clear, onClick = onBack)
@@ -396,7 +404,7 @@ private fun Artwork(track: PlayableTrack?, size: androidx.compose.ui.unit.Dp, gl
 }
 
 @Composable
-private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boolean, clear: Boolean) {
+internal fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boolean, clear: Boolean) {
     val palette = neuPalette()
     val haptics = LocalHapticFeedback.current
     val playButton: @Composable () -> Unit = {
@@ -585,8 +593,8 @@ private fun NeuSeekBar(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(fmt((fraction * dur).toLong()), fontSize = 10.sp, color = palette.textSecondary)
-            Text(fmt(progress.durationMs), fontSize = 10.sp, color = palette.textSecondary)
+            Text(fmtMs((fraction * dur).toLong()), fontSize = 10.sp, color = palette.textSecondary)
+            Text(fmtMs(progress.durationMs), fontSize = 10.sp, color = palette.textSecondary)
         }
     }
 }

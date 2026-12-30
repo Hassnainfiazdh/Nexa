@@ -32,28 +32,39 @@ for old,new,title in [(6,9,'settings_dynamic_now_playing'),(7,10,'settings_app_f
     if m and int(m.group(1))==old:
         s=s[:m.start(1)]+str(new)+s[m.end(1):]
         print('appearance branch fixed:',title,old,'->',new)
-if 'appearance.player_theme' not in s:
+if '"Player Theme"' not in s:
     # Appearance group is the SettingsGroup whose first row is the theme-mode selector.
     m=re.search(r'SettingsGroup\(rowCount = (\d+)\) \{ index, position ->(?=\s*when \(index\) \{\s*0 -> ThemeModeSelectorCard\()',s)
     assert m,'SettingsScreen: Appearance SettingsGroup not found'
     count=int(m.group(1))
     s=s[:m.start(1)]+str(count+1)+s[m.end(1):]
     row=nl.join([
-        '                            %d -> SettingsToggleCard('%count,
-        '                                icon = Icons.Filled.BubbleChart,',
-        '                                iconContainer = MaterialTheme.colorScheme.primaryContainer,',
-        '                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,',
-        '                                title = "Clear Glass Player",',
-        '                                subtitle = "iOS 27-style translucent glass player over blurred artwork. Off = Neumorphic player",',
-        '                                checked = theme?.playerTheme == PlayerTheme.CLEAR_GLASS,',
-        '                                onCheckedChange = { enabled ->',
-        '                                    viewModel.setPlayerTheme(',
-        '                                        if (enabled) PlayerTheme.CLEAR_GLASS else PlayerTheme.NEUMORPHIC,',
+        '                            %d -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {'%count,
+        '                                Text("Player Theme", style = MaterialTheme.typography.titleSmall)',
+        '                                Text(',
+        '                                    "Neumorphic, Clear Glass, or Total Glass floating card",',
+        '                                    style = MaterialTheme.typography.bodySmall,',
+        '                                    color = MaterialTheme.colorScheme.onSurfaceVariant,',
+        '                                )',
+        '                                Spacer(Modifier.height(8.dp))',
+        '                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {',
+        '                                    FilterChip(',
+        '                                        selected = theme?.playerTheme == PlayerTheme.NEUMORPHIC,',
+        '                                        onClick = { viewModel.setPlayerTheme(PlayerTheme.NEUMORPHIC) },',
+        '                                        label = { Text("Neumorphic") },',
         '                                    )',
-        '                                },',
-        '                                position = position,',
-        '                                isHighlighted = (highlightedSettingId == "appearance.player_theme"),',
-        '                            )',
+        '                                    FilterChip(',
+        '                                        selected = theme?.playerTheme == PlayerTheme.CLEAR_GLASS,',
+        '                                        onClick = { viewModel.setPlayerTheme(PlayerTheme.CLEAR_GLASS) },',
+        '                                        label = { Text("Clear Glass") },',
+        '                                    )',
+        '                                    FilterChip(',
+        '                                        selected = theme?.playerTheme == PlayerTheme.TOTAL_GLASS,',
+        '                                        onClick = { viewModel.setPlayerTheme(PlayerTheme.TOTAL_GLASS) },',
+        '                                        label = { Text("Total Glass") },',
+        '                                    )',
+        '                                }',
+        '                            }',
         '',
     ])
     m2=branch_before(s,'settings_collapsing_nav_bar')
@@ -77,10 +88,10 @@ if 'appearance.player_theme' not in s:
         '            add(',
         '                SettingsEntry(',
         '                    id = "appearance.player_theme",',
-        '                    title = "Clear Glass Player",',
-        '                    subtitle = "iOS 27-style translucent glass player over blurred artwork. Off = Neumorphic player",',
+        '                    title = "Player Theme",',
+        '                    subtitle = "Neumorphic, Clear Glass, or Total Glass floating card",',
         '                    keywords = listOf(',
-        '                        "clear glass", "glass player", "ios 27", "ios glass", "player theme",',
+        '                        "clear glass", "total glass", "glass player", "ios 27", "ios glass", "player theme",',
         '                        "neumorphic", "frosted player", "translucent player"',
         '                    ),',
         '                    icon = Icons.Filled.BubbleChart,',

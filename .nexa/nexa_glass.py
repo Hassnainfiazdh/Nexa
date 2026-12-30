@@ -86,7 +86,9 @@ patch('app/src/main/java/com/lastwave/app/ui/player/PlayerHost.kt', [
     // also gets glass even if the Liquid Glass toggle is off.
     val miniRealGlass = (LocalLiquidGlass.current ||
         com.lastwave.app.ui.neumorphic.LocalPlayerTheme.current ==
-        com.lastwave.app.data.local.PlayerTheme.CLEAR_GLASS) &&
+        com.lastwave.app.data.local.PlayerTheme.CLEAR_GLASS ||
+        com.lastwave.app.ui.neumorphic.LocalPlayerTheme.current ==
+        com.lastwave.app.data.local.PlayerTheme.TOTAL_GLASS) &&
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
         !webContentScreen
     val miniLiquidState = if (miniRealGlass) rememberLiquidState() else null"""),

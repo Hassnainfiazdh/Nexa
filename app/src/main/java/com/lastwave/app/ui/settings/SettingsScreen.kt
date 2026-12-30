@@ -1363,21 +1363,32 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.ui_haptics"),
                             )
-                            15 -> SettingsToggleCard(
-                                icon = Icons.Filled.BubbleChart,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = "Clear Glass Player",
-                                subtitle = "iOS 27-style translucent glass player over blurred artwork. Off = Neumorphic player",
-                                checked = theme?.playerTheme == PlayerTheme.CLEAR_GLASS,
-                                onCheckedChange = { enabled ->
-                                    viewModel.setPlayerTheme(
-                                        if (enabled) PlayerTheme.CLEAR_GLASS else PlayerTheme.NEUMORPHIC,
+                            15 -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                Text("Player Theme", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Neumorphic, Clear Glass, or Total Glass floating card",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(
+                                        selected = theme?.playerTheme == PlayerTheme.NEUMORPHIC,
+                                        onClick = { viewModel.setPlayerTheme(PlayerTheme.NEUMORPHIC) },
+                                        label = { Text("Neumorphic") },
                                     )
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.player_theme"),
-                            )
+                                    FilterChip(
+                                        selected = theme?.playerTheme == PlayerTheme.CLEAR_GLASS,
+                                        onClick = { viewModel.setPlayerTheme(PlayerTheme.CLEAR_GLASS) },
+                                        label = { Text("Clear Glass") },
+                                    )
+                                    FilterChip(
+                                        selected = theme?.playerTheme == PlayerTheme.TOTAL_GLASS,
+                                        onClick = { viewModel.setPlayerTheme(PlayerTheme.TOTAL_GLASS) },
+                                        label = { Text("Total Glass") },
+                                    )
+                                }
+                            }
                             13 -> SettingsToggleCard(
                                 icon = Icons.Filled.VerticalAlignBottom,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,

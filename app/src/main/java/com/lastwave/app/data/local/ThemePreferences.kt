@@ -27,7 +27,8 @@ enum class AccentMode(val storageValue: String) {
  *  Liquid Glass toggle is off (unsupported devices get a translucent fallback). */
 enum class PlayerTheme(val storageValue: String) {
     NEUMORPHIC("neumorphic"),
-    CLEAR_GLASS("clear_glass");
+    CLEAR_GLASS("clear_glass"),
+    TOTAL_GLASS("total_glass");
 
     companion object {
         fun fromStorage(value: String?): PlayerTheme =

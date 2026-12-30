@@ -601,10 +601,10 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "appearance.player_theme",
-                    title = "Clear Glass Player",
-                    subtitle = "iOS 27-style translucent glass player over blurred artwork. Off = Neumorphic player",
+                    title = "Player Theme",
+                    subtitle = "Neumorphic, Clear Glass, or Total Glass floating card",
                     keywords = listOf(
-                        "clear glass", "glass player", "ios 27", "ios glass", "player theme",
+                        "clear glass", "total glass", "glass player", "ios 27", "ios glass", "player theme",
                         "neumorphic", "frosted player", "translucent player"
                     ),
                     icon = Icons.Filled.BubbleChart,
