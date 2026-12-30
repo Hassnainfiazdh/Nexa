@@ -117,7 +117,7 @@ fun Modifier.clearGlass(
                 refraction = if (fullPlayer) (if (strong) 0.46f else 0.36f) + wobble * 0.14f
                     else if (strong) 0.30f else 0.22f
                 curve = if (fullPlayer) 0.48f + wobble * 0.10f else 0.28f
-                edge = if (fullPlayer) 0.10f else 0.045f
+                edge = if (fullPlayer) 0.06f else 0.045f
                 dispersion = 0f
                 saturation = if (fullPlayer) 1.0f else 1.08f
                 tint = when {
@@ -180,7 +180,7 @@ fun Modifier.clearGlass(
                     listOf(
                         Color.White.copy(alpha = if (fullPlayer) 0.85f else if (dark) 0.65f else 0.90f),
                         Color.White.copy(alpha = 0.10f),
-                        if (dark) Color.White.copy(alpha = 0.35f)
+                        if (dark) Color.White.copy(alpha = 0.07f)
                         else Color(0xFF33415E).copy(alpha = 0.35f),
                     ),
                 ),
@@ -196,7 +196,7 @@ fun Modifier.clearGlass(
 
 
 /**
- * Water-droplet / bubble overlay for full-player clear glass (update21,
+ * Water-droplet / bubble overlay for full-player clear glass (update22,
  * Hassnain's AI screenshot): spherical glossy bubble — bright top-left
  * specular spot, thick bright rim edge, darker inner bottom, clear
  * transparent centre showing the background, 3D sphere depth.
@@ -233,8 +233,8 @@ private fun Modifier.waterGlassOverlay(
                     listOf(
                         Color.Transparent,
                         Color.Transparent,
-                        Color.Black.copy(alpha = if (dark) 0.10f else 0.05f),
-                        Color.Black.copy(alpha = if (dark) 0.30f else 0.14f),
+                        Color.Black.copy(alpha = if (dark) 0.04f else 0.02f),
+                        Color.Black.copy(alpha = if (dark) 0.12f else 0.06f),
                     ),
                     center = Offset(w * 0.42f, h * 0.38f),
                     radius = m * 0.72f,
@@ -256,21 +256,21 @@ private fun Modifier.waterGlassOverlay(
         // Darker inner bottom (sphere underside).
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(Color.Transparent, Color.Black.copy(alpha = if (dark) 0.30f else 0.16f)),
+                listOf(Color.Transparent, Color.Black.copy(alpha = if (dark) 0.12f else 0.07f)),
                 startY = h * 0.52f,
                 endY = h,
             ),
         )
         if (bubble) {
             // Thick bright rim edge, brightest top-left / bottom-right.
-            val rimWidth = m * 0.05f
+            val rimWidth = m * 0.022f
             val rimBrush = Brush.sweepGradient(
                 listOf(
-                    Color.White.copy(alpha = if (dark) 0.55f else 0.75f),
-                    Color.White.copy(alpha = if (dark) 0.95f else 1.0f),
-                    Color.White.copy(alpha = if (dark) 0.35f else 0.45f),
-                    Color.White.copy(alpha = if (dark) 0.75f else 0.85f),
-                    Color.White.copy(alpha = if (dark) 0.55f else 0.75f),
+                    Color.White.copy(alpha = if (dark) 0.30f else 0.45f),
+                    Color.White.copy(alpha = if (dark) 0.65f else 0.80f),
+                    Color.White.copy(alpha = if (dark) 0.18f else 0.28f),
+                    Color.White.copy(alpha = if (dark) 0.42f else 0.55f),
+                    Color.White.copy(alpha = if (dark) 0.30f else 0.45f),
                 ),
                 center = Offset(w / 2f, h / 2f),
             )
@@ -290,51 +290,13 @@ private fun Modifier.waterGlassOverlay(
                     style = Stroke(width = rimWidth),
                 )
             }
-            // Inner rim line for glass thickness.
-            val innerInset = m * 0.075f
-            if (pill) {
-                drawRoundRect(
-                    color = Color.White.copy(alpha = if (dark) 0.28f else 0.40f),
-                    topLeft = Offset(innerInset, innerInset),
-                    size = Size(w - innerInset * 2f, h - innerInset * 2f),
-                    cornerRadius = CornerRadius(h / 2f, h / 2f),
-                    style = Stroke(width = m * 0.018f),
-                )
-            } else {
-                drawOval(
-                    color = Color.White.copy(alpha = if (dark) 0.28f else 0.40f),
-                    topLeft = Offset(innerInset, innerInset),
-                    size = Size(w - innerInset * 2f, h - innerInset * 2f),
-                    style = Stroke(width = m * 0.018f),
-                )
-            }
-            // Crescent highlight along the top edge.
-            drawArc(
-                color = Color.White.copy(alpha = if (dark) 0.50f else 0.65f),
-                startAngle = 165f,
-                sweepAngle = 130f,
-                useCenter = false,
-                topLeft = Offset(m * 0.10f, m * 0.10f),
-                size = Size(w - m * 0.20f, h - m * 0.20f),
-                style = Stroke(width = m * 0.035f),
-            )
-            // Bottom bounce reflection.
-            drawArc(
-                color = Color.White.copy(alpha = if (dark) 0.22f else 0.30f),
-                startAngle = 25f,
-                sweepAngle = 110f,
-                useCenter = false,
-                topLeft = Offset(m * 0.12f, m * 0.12f),
-                size = Size(w - m * 0.24f, h - m * 0.24f),
-                style = Stroke(width = m * 0.028f),
-            )
-            // Bright top-left specular spot (the bubble highlight).
+            // Soft faint sheen spot (no sun, no inner ring).
             val spotCenter = Offset(w * (if (pill) 0.22f else 0.30f), h * 0.24f)
             drawOval(
                 brush = Brush.radialGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.85f),
-                        Color.White.copy(alpha = 0.35f),
+                        Color.White.copy(alpha = 0.18f),
+                        Color.White.copy(alpha = 0.07f),
                         Color.Transparent,
                     ),
                     center = spotCenter,
@@ -342,11 +304,6 @@ private fun Modifier.waterGlassOverlay(
                 ),
                 topLeft = Offset(spotCenter.x - m * 0.30f, spotCenter.y - m * 0.22f),
                 size = Size(m * 0.60f, m * 0.44f),
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.90f),
-                radius = m * 0.055f,
-                center = Offset(spotCenter.x - m * 0.04f, spotCenter.y - m * 0.03f),
             )
         }
         // Water ripple rings on press.
