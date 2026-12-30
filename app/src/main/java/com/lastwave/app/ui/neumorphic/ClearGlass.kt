@@ -70,11 +70,12 @@ fun Modifier.clearGlass(
     val dark = forceDark || LocalIsDarkTheme.current
     val state = LocalRealGlassState.current
     val frostOverride = LocalGlassFrost.current
-    // Full player only (update14): completely transparent glass. Body
-    // tint alpha near zero — no black/dark overlay — so the actual page
-    // background shows through, defined only by refraction, white
-    // specular edge and sheen. Mini-player (no frost override) keeps
-    // the tint Hassnain already liked.
+    // Full player only (update15): CLEAR glass, not frosted. Tint alpha
+    // zero, frost 1.5dp, saturation 1.0 — the actual background shows
+    // SHARP through each button, bending at the edges (strong
+    // refraction/curve) with a bright white specular edge. No milky
+    // body, no black tint, no colour/dispersion. Mini-player (no frost
+    // override) keeps the tint Hassnain already liked.
     val fullPlayer = frostOverride != null
     return if (state != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         this
@@ -92,16 +93,15 @@ fun Modifier.clearGlass(
                 // Full player provides LocalGlassFrost: frosted clear glass
                 // over the player background, no album image in controls.
                 frost = frostOverride ?: if (strong) 2.dp else 1.dp
-                refraction = if (strong) 0.30f else 0.22f
-                curve = 0.28f
-                edge = if (fullPlayer) 0.06f else 0.045f
+                refraction = if (fullPlayer) (if (strong) 0.38f else 0.30f)
+                    else if (strong) 0.30f else 0.22f
+                curve = if (fullPlayer) 0.38f else 0.28f
+                edge = if (fullPlayer) 0.08f else 0.045f
                 dispersion = 0f
-                saturation = if (fullPlayer) 1.02f else 1.08f
+                saturation = if (fullPlayer) 1.0f else 1.08f
                 tint = when {
-                    // Tiny white lift only, so frosted glass reads
-                    // lighter than the background behind it, never black.
-                    fullPlayer ->
-                        Color.White.copy(alpha = if (strong) 0.05f else 0.03f)
+                    // Clear glass: zero tint in the full player.
+                    fullPlayer -> Color.Transparent
                     dark ->
                         Color.Black.copy(alpha = if (strong) 0.10f else 0.06f)
                     else ->
@@ -127,13 +127,13 @@ fun Modifier.clearGlass(
                         // Full player fallback: near-transparent, actual
                         // page background visible through the element.
                         fullPlayer && dark -> listOf(
-                            Color.White.copy(alpha = if (strong) 0.10f else 0.07f),
-                            Color.White.copy(alpha = 0.03f),
+                            Color.White.copy(alpha = 0.06f),
+                            Color.Transparent,
                             Color.Transparent,
                         )
                         fullPlayer -> listOf(
-                            Color.White.copy(alpha = if (strong) 0.38f else 0.30f),
-                            Color.White.copy(alpha = if (strong) 0.24f else 0.18f),
+                            Color.White.copy(alpha = 0.20f),
+                            Color.White.copy(alpha = 0.08f),
                         )
                         dark -> listOf(
                             Color.White.copy(alpha = if (strong) 0.18f else 0.12f),
@@ -152,7 +152,7 @@ fun Modifier.clearGlass(
                 width = 1.dp,
                 brush = Brush.linearGradient(
                     listOf(
-                        Color.White.copy(alpha = if (dark) 0.65f else 0.90f),
+                        Color.White.copy(alpha = if (fullPlayer) 0.85f else if (dark) 0.65f else 0.90f),
                         Color.White.copy(alpha = 0.10f),
                         if (dark) Color.White.copy(alpha = 0.35f)
                         else Color(0xFF33415E).copy(alpha = 0.35f),

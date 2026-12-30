@@ -126,26 +126,22 @@ fun NeuNowPlaying(
         LocalNeuPalette provides palette,
         LocalLiquidGlass provides glass,
         LocalRealGlassState provides glassState,
-        // Heavily frosted clear glass in full player only (update14);
-        // mini-player unchanged. High frost so no recognisable album
-        // image survives inside a control.
-        LocalGlassFrost provides 24.dp,
+        // CLEAR glass in full player only (update15): 1.5dp frost max,
+        // background sharp through buttons. Mini-player unchanged.
+        LocalGlassFrost provides 1.5.dp,
         LocalIsDarkTheme provides if (clear) true else isDark,
     ) {
         Box(Modifier.fillMaxSize()) {
-            // Glass SOURCE layer (update14): the ACTUAL visible player
+            // Glass SOURCE layer (update15): the ACTUAL visible player
             // page background, at the same coordinates controls sit over.
-            // Clear Glass: the blurred-artwork ambience backdrop itself
-            // (soft glow + scrim, already 48dp-blurred) is the source, so
-            // buttons are completely transparent frosted glass over the
-            // brown/dark-red background Hassnain sees — background colour
-            // visible through them, lifted by frost. update13 sampled a
-            // fake dark-slate gradient instead, which rendered buttons
-            // as black opaque discs. Heavy frost (24dp) on top of the
-            // 48dp backdrop blur means no recognisable album image can
-            // survive inside a control.
-            // Neumorphic + Liquid Glass: the NeuBackground gradient is
-            // the visible page background, so it is the source.
+            // Clear Glass: the artwork ambience backdrop itself is the
+            // source, now only lightly blurred (12dp) so clear-glass
+            // controls show it sharp, bending at their edges — not the
+            // milky frosted look of update14 (24dp frost over a 48dp
+            // backdrop blur).
+            // Neumorphic: a subtle non-black dark gradient (update15) so
+            // Clear Glass OFF is not a pure-black screen; it is also the
+            // glass source when Liquid Glass is on.
             if (clear) {
                 Box(
                     Modifier
@@ -158,7 +154,17 @@ fun NeuNowPlaying(
                         .matchParentSize()
                         .then(if (glassState != null) Modifier.liquefiable(glassState) else Modifier),
                 ) {
-                    Box(Modifier.fillMaxSize().background(NeuBackground))
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            if (isDark) {
+                                Brush.verticalGradient(
+                                    listOf(Color(0xFF22252D), Color(0xFF171512), Color(0xFF100E0C)),
+                                )
+                            } else {
+                                NeuBackground
+                            },
+                        ),
+                    )
                 }
             }
             Box(
@@ -214,16 +220,16 @@ private fun ClearGlassBackdrop(track: PlayableTrack?) {
                     }
                     .then(
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Modifier.blur(48.dp)
+                            Modifier.blur(12.dp)
                         } else {
                             Modifier
                         },
                     ),
                 decodeSizePx = 200,
-                // Pre-Android 12 has no RenderEffect blur; Coil-side blur keeps
-                // the backdrop frosted instead of a sharp cover behind glass.
+                // Pre-Android 12 has no RenderEffect blur; light Coil-side
+                // blur matches the 12dp backdrop.
                 transformations = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                    listOf(BlurTransformation(radius = 25, maxDimension = 100))
+                    listOf(BlurTransformation(radius = 8, maxDimension = 100))
                 } else {
                     emptyList()
                 },
