@@ -376,8 +376,8 @@ private fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boole
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            lerp(palette.accent, Color.White, 0.25f).copy(alpha = if (glass) 0.88f else 1f),
-                            palette.accent.copy(alpha = if (glass) 0.82f else 1f),
+                            lerp(palette.accent, Color.White, 0.25f).copy(alpha = if (glass) 0.66f else 1f),
+                            palette.accent.copy(alpha = if (glass) 0.58f else 1f),
                         ),
                     ),
                 )

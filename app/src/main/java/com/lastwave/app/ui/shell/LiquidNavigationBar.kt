@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.ui.neumorphic.liquidGlassSlab
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquefiable
@@ -175,7 +176,8 @@ private fun LiquidNavigationBarContent(
             Modifier.widthIn(max = railMaxWidth)
                 .fillMaxWidth().height(railHeight)
                 .testTag("liquid_navigation_bar")
-                .railShadow(),
+                .railShadow()
+                .liquidGlassSlab(CircleShape, strong = true, fill = false),
         ) {
             val tabWidth = (maxWidth - 8.dp) / count
             val lensWidth = tabWidth
@@ -297,11 +299,11 @@ private fun LiquidNavigationBarContent(
                             val amount = lift.coerceIn(0f, 1f)
                             shape = LensShape
                             frost = 0.dp
-                            refraction = 0.08f + 0.37f * amount
-                            curve = 0.04f + 0.16f * amount
-                            edge = 0.012f + 0.023f * amount
-                            // Chromatic separation belongs to manipulation, not rest.
-                            dispersion = 0.14f * amount
+                            refraction = 0.14f + 0.40f * amount
+                            curve = 0.08f + 0.16f * amount
+                            edge = 0.030f + 0.030f * amount
+                            // Nexa update8: chromatic rim visible at rest, stronger on scrub.
+                            dispersion = 0.05f + 0.15f * amount
                             saturation = 1.10f
                             tint = Color.White.copy(alpha = if (isDark) 0.012f else 0.018f)
                         },
@@ -322,6 +324,7 @@ internal fun LiquidNavigationPill(
     val isDark = LocalIsDarkTheme.current
     Box(
         modifier.railShadow()
+            .liquidGlassSlab(CircleShape, strong = true, fill = false)
             .background(MaterialTheme.colorScheme.surface, CircleShape)
             .navigationRail(liquidState, railTint(isDark))
             .clip(CircleShape)
@@ -356,13 +359,13 @@ private fun Modifier.captureHeadroom(padding: Dp): Modifier = layout { measurabl
 }
 
 // 12dp matches the mini player's base glass blur so the docked row reads as one frost.
-private fun Modifier.navigationRail(state: LiquidState, color: Color, blurRadius: Dp = 12.dp): Modifier = liquid(state) {
+private fun Modifier.navigationRail(state: LiquidState, color: Color, blurRadius: Dp = 7.dp): Modifier = liquid(state) {
     shape = CircleShape
     frost = blurRadius
-    refraction = 0.07f
-    curve = 0.12f
-    edge = 0.012f
-    saturation = 1.1f
-    dispersion = 0.01f
+    refraction = 0.14f
+    curve = 0.20f
+    edge = 0.030f
+    saturation = 1.25f
+    dispersion = 0.05f
     tint = color
 }

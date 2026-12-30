@@ -47,6 +47,7 @@ python3 .nexa/nexa_theme.py  || { echo "MERGE FAILED: Nexa theme hook no longer 
 python3 .nexa/nexa_updater.py
 python3 .nexa/nexa_about.py
 python3 .nexa/nexa_settings.py
+python3 .nexa/nexa_glass.py || { echo "MERGE FAILED: Nexa liquid-glass hook no longer fits LastWave's code"; exit 1; }
 python3 - <<'PY'
 import os,re,shutil
 exts=('.png','.webp','.jpg','.ttf','.otf','.ogg','.mp3')

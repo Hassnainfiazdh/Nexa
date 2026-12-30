@@ -80,7 +80,7 @@ fun NeuMiniPlayer(
                 Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))) {
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).then(if (glass) Modifier.liquidGlassSlab(RoundedCornerShape(14.dp), forceDark = clear, fill = false) else Modifier)) {
                     ArtworkImage(
                         name = track.title, artist = track.artist, embeddedUrl = track.artworkUrl,
                         fallbackIcon = Icons.Filled.MusicNote, modifier = Modifier.fillMaxSize(),
@@ -99,7 +99,7 @@ fun NeuMiniPlayer(
                             else Modifier.neuRaised(CircleShape, 6.dp, palette.accent),
                         )
                         .clip(CircleShape)
-                        .background(palette.accent.copy(alpha = if (glass) 0.88f else 1f))
+                        .background(palette.accent.copy(alpha = if (glass) 0.62f else 1f))
                         .clickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
                 ) {
