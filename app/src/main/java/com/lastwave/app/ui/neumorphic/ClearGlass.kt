@@ -11,6 +11,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.data.local.PlayerTheme
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
@@ -41,6 +42,9 @@ val LocalPlayerTheme = staticCompositionLocalOf { PlayerTheme.NEUMORPHIC }
  */
 val LocalRealGlassState = staticCompositionLocalOf<LiquidState?> { null }
 
+/** Extra frost for full-player glass only (update13); mini-player keeps null. */
+val LocalGlassFrost = staticCompositionLocalOf<Dp?> { null }
+
 @Composable
 fun realGlassAvailable(): Boolean =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -65,6 +69,7 @@ fun Modifier.clearGlass(
     if (!LocalLiquidGlass.current && !forceDark) return this
     val dark = forceDark || LocalIsDarkTheme.current
     val state = LocalRealGlassState.current
+    val frostOverride = LocalGlassFrost.current
     return if (state != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         this
             .shadow(
@@ -78,7 +83,9 @@ fun Modifier.clearGlass(
                 this.shape = shape
                 // Clear droplet glass (NOREAL/ali.builds.things refs):
                 // almost no frost, real edge refraction, white edge.
-                frost = if (strong) 2.dp else 1.dp
+                // Full player provides LocalGlassFrost: frosted clear glass
+                // over the player background, no album image in controls.
+                frost = frostOverride ?: if (strong) 2.dp else 1.dp
                 refraction = if (strong) 0.30f else 0.22f
                 curve = 0.28f
                 edge = 0.045f

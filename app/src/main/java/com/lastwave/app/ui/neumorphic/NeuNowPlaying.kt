@@ -126,19 +126,36 @@ fun NeuNowPlaying(
         LocalNeuPalette provides palette,
         LocalLiquidGlass provides glass,
         LocalRealGlassState provides glassState,
+        // Frosted clear glass in full player only; mini-player unchanged.
+        LocalGlassFrost provides 14.dp,
         LocalIsDarkTheme provides if (clear) true else isDark,
     ) {
         Box(Modifier.fillMaxSize()) {
+            // Glass SOURCE layer (update13): controls sample the actual
+            // player background gradient, NOT the blurred album artwork.
+            // Hassnain: buttons showed the album inside them; he wants
+            // transparent/frosted glass of what is behind the controls.
             Box(
                 Modifier
                     .matchParentSize()
                     .then(if (glassState != null) Modifier.liquefiable(glassState) else Modifier),
             ) {
                 if (clear) {
-                    ClearGlassBackdrop(state.current)
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xFF2A2A30), Color(0xFF17171C), Color(0xFF0C0C10)),
+                            ),
+                        ),
+                    )
                 } else {
                     Box(Modifier.fillMaxSize().background(NeuBackground))
                 }
+            }
+            // Visual backdrop above the source: blurred artwork ambience
+            // stays as page background, but is not sampled into controls.
+            if (clear) {
+                Box(Modifier.matchParentSize()) { ClearGlassBackdrop(state.current) }
             }
             Box(
                 Modifier
