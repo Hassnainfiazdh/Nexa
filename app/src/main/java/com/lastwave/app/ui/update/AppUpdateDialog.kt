@@ -157,29 +157,41 @@ private fun AppUpdateDialog(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = skipThisVersion, onCheckedChange = { skipThisVersion = it })
-                    Text("Don't show again for this version", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Don't show again for this version",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
 
+                // Nexa: primary action full-width on its own row. Sharing one row
+                // with GitHub / Remind me later squeezed Cancel into the leftover
+                // width, stacking its label letter-by-letter.
+                val downloading = info.downloadProgress != null
+                Button(
+                    onClick = if (downloading) onCancelDownload else onUpdate,
+                    enabled = !info.isInstalling,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        when {
+                            downloading -> "Cancel ${info.downloadProgress}%"
+                            info.isInstalling -> "Installing…"
+                            info.readyToInstall -> "Install"
+                            else -> "Update now"
+                        },
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = onOpenGitHub) { Text("GitHub") }
-                    TextButton(onClick = { onClose(skipThisVersion) }) { Text("Remind me later") }
-                    val downloading = info.downloadProgress != null
-                    Button(
-                        onClick = if (downloading) onCancelDownload else onUpdate,
-                        enabled = !info.isInstalling,
-                    ) {
-                        Text(
-                            when {
-                                downloading -> "Cancel ${info.downloadProgress}%"
-                                info.isInstalling -> "Installing…"
-                                info.readyToInstall -> "Install"
-                                else -> "Update now"
-                            },
-                        )
+                    TextButton(onClick = onOpenGitHub) { Text("GitHub", maxLines = 1, softWrap = false) }
+                    TextButton(onClick = { onClose(skipThisVersion) }) {
+                        Text("Remind me later", maxLines = 1, softWrap = false)
                     }
                 }
             }
