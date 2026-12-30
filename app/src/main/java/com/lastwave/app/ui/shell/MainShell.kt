@@ -393,7 +393,7 @@ fun MainShell(
     val backgroundColor = MaterialTheme.colorScheme.background
     val hideNavTabs = com.lastwave.app.ui.theme.LocalHideNavTabs.current
     val useLiquidNavigation = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        LocalLiquidGlass.current && !hideNavTabs
+        (LocalLiquidGlass.current || com.lastwave.app.ui.neumorphic.LocalPlayerTheme.current == com.lastwave.app.data.local.PlayerTheme.TOTAL_GLASS) && !hideNavTabs
     val navigationLiquidState = if (useLiquidNavigation) rememberLiquidState() else null
     // Only one renderer records the pager for navigation. The bar is hosted by
     // PlayerHost as a sibling, never below its own liquefiable source.

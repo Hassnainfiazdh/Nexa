@@ -76,7 +76,7 @@ fun TotalGlassView(
                 .fillMaxWidth()
                 .weight(1f)
                 .clearGlass(RoundedCornerShape(36.dp), forceDark = true, strong = true)
-                .padding(18.dp),
+                .padding(16.dp),
         ) {
             Column(Modifier.fillMaxSize()) {
                 val artShape = RoundedCornerShape(24.dp)
@@ -128,7 +128,7 @@ fun TotalGlassView(
                 NeuActionRow(state, player, isLiked, onToggleLiked, onBack, glass = true, clear = true)
                 Spacer(Modifier.height(10.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Transport(state, player, glass = true, clear = true)
+                    Transport(state, player, glass = true, clear = true, compact = true)
                 }
             }
         }

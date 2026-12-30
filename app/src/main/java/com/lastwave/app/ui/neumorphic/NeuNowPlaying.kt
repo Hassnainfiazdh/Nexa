@@ -404,13 +404,13 @@ private fun Artwork(track: PlayableTrack?, size: androidx.compose.ui.unit.Dp, gl
 }
 
 @Composable
-internal fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boolean, clear: Boolean) {
+internal fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Boolean, clear: Boolean, compact: Boolean = false) {
     val palette = neuPalette()
     val haptics = LocalHapticFeedback.current
     val playButton: @Composable () -> Unit = {
         Box(
             Modifier
-                .size(80.dp)
+                .size(if (compact) 76.dp else 80.dp)
                 .then(
                     if (glass) Modifier.clearGlass(CircleShape, forceDark = clear, strong = true)
                     else Modifier.neuRaised(CircleShape, elevation = 9.dp, fill = palette.accent),
@@ -445,13 +445,13 @@ internal fun Transport(state: MusicPlayerState, player: MusicPlayer, glass: Bool
         // glass buttons float directly on the player background, same
         // sizes/positions/spacing as inside the old capsule.
         Row(
-            Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(30.dp),
+            Modifier.padding(horizontal = if (compact) 0.dp else 18.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 18.dp else 30.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NeuIconButton(Icons.Filled.FastRewind, "Previous", size = 62.dp, glass = true, clear = clear) { player.previous() }
+            NeuIconButton(Icons.Filled.FastRewind, "Previous", size = if (compact) 58.dp else 62.dp, glass = true, clear = clear) { player.previous() }
             playButton()
-            NeuIconButton(Icons.Filled.FastForward, "Next", size = 62.dp, glass = true, clear = clear) { player.next() }
+            NeuIconButton(Icons.Filled.FastForward, "Next", size = if (compact) 58.dp else 62.dp, glass = true, clear = clear) { player.next() }
         }
     } else {
         Row(
