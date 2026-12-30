@@ -70,6 +70,12 @@ fun Modifier.clearGlass(
     val dark = forceDark || LocalIsDarkTheme.current
     val state = LocalRealGlassState.current
     val frostOverride = LocalGlassFrost.current
+    // Full player only (update14): completely transparent glass. Body
+    // tint alpha near zero — no black/dark overlay — so the actual page
+    // background shows through, defined only by refraction, white
+    // specular edge and sheen. Mini-player (no frost override) keeps
+    // the tint Hassnain already liked.
+    val fullPlayer = frostOverride != null
     return if (state != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         this
             .shadow(
@@ -88,13 +94,18 @@ fun Modifier.clearGlass(
                 frost = frostOverride ?: if (strong) 2.dp else 1.dp
                 refraction = if (strong) 0.30f else 0.22f
                 curve = 0.28f
-                edge = 0.045f
+                edge = if (fullPlayer) 0.06f else 0.045f
                 dispersion = 0f
-                saturation = 1.08f
-                tint = if (dark) {
-                    Color.Black.copy(alpha = if (strong) 0.10f else 0.06f)
-                } else {
-                    Color.White.copy(alpha = if (strong) 0.22f else 0.14f)
+                saturation = if (fullPlayer) 1.02f else 1.08f
+                tint = when {
+                    // Tiny white lift only, so frosted glass reads
+                    // lighter than the background behind it, never black.
+                    fullPlayer ->
+                        Color.White.copy(alpha = if (strong) 0.05f else 0.03f)
+                    dark ->
+                        Color.Black.copy(alpha = if (strong) 0.10f else 0.06f)
+                    else ->
+                        Color.White.copy(alpha = if (strong) 0.22f else 0.14f)
                 }
             }
     } else {
@@ -112,14 +123,24 @@ fun Modifier.clearGlass(
             .clip(shape)
             .background(
                 Brush.verticalGradient(
-                    if (dark) {
-                        listOf(
+                    when {
+                        // Full player fallback: near-transparent, actual
+                        // page background visible through the element.
+                        fullPlayer && dark -> listOf(
+                            Color.White.copy(alpha = if (strong) 0.10f else 0.07f),
+                            Color.White.copy(alpha = 0.03f),
+                            Color.Transparent,
+                        )
+                        fullPlayer -> listOf(
+                            Color.White.copy(alpha = if (strong) 0.38f else 0.30f),
+                            Color.White.copy(alpha = if (strong) 0.24f else 0.18f),
+                        )
+                        dark -> listOf(
                             Color.White.copy(alpha = if (strong) 0.18f else 0.12f),
                             Color.White.copy(alpha = 0.05f),
                             Color.Black.copy(alpha = 0.10f),
                         )
-                    } else {
-                        listOf(
+                        else -> listOf(
                             Color.White.copy(alpha = if (strong) 0.72f else 0.60f),
                             Color.White.copy(alpha = if (strong) 0.48f else 0.38f),
                         )

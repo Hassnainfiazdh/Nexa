@@ -126,36 +126,40 @@ fun NeuNowPlaying(
         LocalNeuPalette provides palette,
         LocalLiquidGlass provides glass,
         LocalRealGlassState provides glassState,
-        // Frosted clear glass in full player only; mini-player unchanged.
-        LocalGlassFrost provides 14.dp,
+        // Heavily frosted clear glass in full player only (update14);
+        // mini-player unchanged. High frost so no recognisable album
+        // image survives inside a control.
+        LocalGlassFrost provides 24.dp,
         LocalIsDarkTheme provides if (clear) true else isDark,
     ) {
         Box(Modifier.fillMaxSize()) {
-            // Glass SOURCE layer (update13): controls sample the actual
-            // player background gradient, NOT the blurred album artwork.
-            // Hassnain: buttons showed the album inside them; he wants
-            // transparent/frosted glass of what is behind the controls.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .then(if (glassState != null) Modifier.liquefiable(glassState) else Modifier),
-            ) {
-                if (clear) {
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(
-                                listOf(Color(0xFF2A2A30), Color(0xFF17171C), Color(0xFF0C0C10)),
-                            ),
-                        ),
-                    )
-                } else {
+            // Glass SOURCE layer (update14): the ACTUAL visible player
+            // page background, at the same coordinates controls sit over.
+            // Clear Glass: the blurred-artwork ambience backdrop itself
+            // (soft glow + scrim, already 48dp-blurred) is the source, so
+            // buttons are completely transparent frosted glass over the
+            // brown/dark-red background Hassnain sees — background colour
+            // visible through them, lifted by frost. update13 sampled a
+            // fake dark-slate gradient instead, which rendered buttons
+            // as black opaque discs. Heavy frost (24dp) on top of the
+            // 48dp backdrop blur means no recognisable album image can
+            // survive inside a control.
+            // Neumorphic + Liquid Glass: the NeuBackground gradient is
+            // the visible page background, so it is the source.
+            if (clear) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .then(if (glassState != null) Modifier.liquefiable(glassState) else Modifier),
+                ) { ClearGlassBackdrop(state.current) }
+            } else {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .then(if (glassState != null) Modifier.liquefiable(glassState) else Modifier),
+                ) {
                     Box(Modifier.fillMaxSize().background(NeuBackground))
                 }
-            }
-            // Visual backdrop above the source: blurred artwork ambience
-            // stays as page background, but is not sampled into controls.
-            if (clear) {
-                Box(Modifier.matchParentSize()) { ClearGlassBackdrop(state.current) }
             }
             Box(
                 Modifier
