@@ -207,7 +207,7 @@ fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.mater
         NeuColors.applyMode(isDark, acc, amoled = false, legacyScheme = null)
         if (isDark) {
             NeuColors.BgTop = Color(0xFF14171F); NeuColors.BgBottom = Color(0xFF07090D)
-            NeuColors.Surface = Color(0x33FFFFFF); NeuColors.Highlight = Color(0x66FFFFFF)
+            NeuColors.Surface = Color(0xE61A1E27); NeuColors.Highlight = Color(0x2EFFFFFF)
             NeuColors.Shade = Color(0x66000000)
             NeuColors.TextPrimary = Color.White; NeuColors.TextSecondary = Color(0xB3FFFFFF)
         } else {
@@ -216,8 +216,8 @@ fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.mater
             NeuColors.Shade = Color(0x33000000)
             NeuColors.TextPrimary = Color(0xFF14181F); NeuColors.TextSecondary = Color(0x99000000)
         }
-        val glassSurface = if (isDark) Color(0x14FFFFFF) else Color(0x59FFFFFF)
-        val glassHigh = if (isDark) Color(0x21FFFFFF) else Color(0x73FFFFFF)
+        val glassSurface = if (isDark) Color(0xE61A1E27) else Color(0x59FFFFFF)
+        val glassHigh = if (isDark) Color(0xF2222733) else Color(0x73FFFFFF)
         return base.copy(
             primary = acc,
             background = NeuColors.BgBottom,

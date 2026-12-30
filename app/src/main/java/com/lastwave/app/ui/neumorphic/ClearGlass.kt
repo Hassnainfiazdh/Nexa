@@ -101,7 +101,7 @@ fun Modifier.clearGlass(
     return if (state != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         this
             .shadow(
-                elevation = if (fullPlayer) (if (strong) 12.dp else 7.dp) else if (strong) 8.dp else 5.dp,
+                elevation = if (fullPlayer) (if (strong) 6.dp else 5.dp) else if (strong) 6.dp else 4.dp,
                 shape = shape,
                 clip = false,
                 ambientColor = Color.Black.copy(alpha = 0.18f),
@@ -140,7 +140,7 @@ fun Modifier.clearGlass(
         // modes, no inner pentagon shapes.
         this
             .shadow(
-                elevation = if (fullPlayer) (if (strong) 12.dp else 7.dp) else if (strong) 8.dp else 5.dp,
+                elevation = if (fullPlayer) (if (strong) 6.dp else 5.dp) else if (strong) 6.dp else 4.dp,
                 shape = shape,
                 clip = false,
                 ambientColor = Color.Black.copy(alpha = 0.18f),
@@ -211,6 +211,10 @@ private fun Modifier.waterGlassOverlay(
 ): Modifier = this
     .clip(shape)
     .pointerInput(Unit) {
+        // Only button-sized elements ripple. Large surfaces (TOTAL GLASS
+        // card) must not catch presses meant for buttons inside them —
+        // that drew a huge ring across the album/card on play press.
+        if (minOf(size.width, size.height) > 170.dp.toPx()) return@pointerInput
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -306,8 +310,8 @@ private fun Modifier.waterGlassOverlay(
                 size = Size(m * 0.60f, m * 0.44f),
             )
         }
-        // Water ripple rings on press.
-        if (rippleProgress < 1f) {
+        // Water ripple rings on press (buttons only, clipped to shape).
+        if (bubble && rippleProgress < 1f) {
             val fade = 1f - rippleProgress
             drawCircle(
                 color = Color.White.copy(alpha = 0.35f * fade),

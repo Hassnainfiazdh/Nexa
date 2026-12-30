@@ -106,7 +106,13 @@ typealias Backdrop = Backdrop
 @Composable
 fun rememberLayerBackdrop(
     onDraw: androidx.compose.ui.graphics.drawscope.ContentDrawScope.() -> Unit = { drawContent() },
-): LayerBackdrop? = com.kyant.backdrop.backdrops.rememberLayerBackdrop(onDraw = onDraw)
+): LayerBackdrop? {
+    // Nexa TOTAL GLASS / Liquid Glass off: no Kyant backdrop capture at all.
+    // Header/feed layouts created capture layers regardless of the toggle,
+    // which cost a full-screen layer redraw per scroll frame (10-20fps).
+    if (!LocalLiquidGlass.current) return null
+    return com.kyant.backdrop.backdrops.rememberLayerBackdrop(onDraw = onDraw)
+}
 
 /** Marks a composable as the source layer that sibling glass surfaces refract. */
 fun Modifier.layerBackdropCompat(backdrop: LayerBackdrop): Modifier = this.nativeBackdrop(backdrop)

@@ -50,6 +50,7 @@ patch('app/src/main/java/com/lastwave/app/ui/theme/LiquidGlass.kt', [
     ('const val MAX_SCRIM = 0.56f', 'const val MAX_SCRIM = 0.22f'),
     ('const val LENS_HEIGHT_DP = 14f', 'const val LENS_HEIGHT_DP = 18f'),
     ('const val LENS_AMOUNT_DP = 28f', 'const val LENS_AMOUNT_DP = 36f'),
+    ('): LayerBackdrop? = com.kyant.backdrop.backdrops.rememberLayerBackdrop(onDraw = onDraw)', '): LayerBackdrop? {\n    if (!LocalLiquidGlass.current) return null\n    return com.kyant.backdrop.backdrops.rememberLayerBackdrop(onDraw = onDraw)\n}'),
 ])
 
 # 2) Liquid navigation bar: clearer rail glass, zero dispersion.
