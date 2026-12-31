@@ -217,7 +217,11 @@ fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.mater
             NeuColors.TextPrimary = Color(0xFF14181F); NeuColors.TextSecondary = Color(0x99000000)
         }
         val glassSurface = if (isDark) Color(0xE61A1E27) else Color(0x59FFFFFF)
-        val glassHigh = if (isDark) Color(0xF2222733) else Color(0x73FFFFFF)
+        // Dialogs/sheets/menus use the surfaceContainer tiers: keep those
+        // fully opaque solid glass so content behind never shows through
+        // and text stays readable (update dialog was transparent).
+        val glassContainer = if (isDark) Color(0xFF1A1E27) else Color(0xFFF2F5FA)
+        val glassHigh = if (isDark) Color(0xFF222733) else Color(0xFFE8EEF7)
         return base.copy(
             primary = acc,
             background = NeuColors.BgBottom,
@@ -226,9 +230,10 @@ fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.mater
             onSurface = NeuColors.TextPrimary,
             surfaceVariant = glassSurface,
             onSurfaceVariant = NeuColors.TextSecondary,
-            surfaceContainerLowest = glassSurface,
-            surfaceContainerLow = glassSurface,
-            surfaceContainer = glassSurface,
+            surfaceContainerLowest = glassContainer,
+            surfaceContainerLow = glassContainer,
+            surfaceContainer = glassContainer,
+            scrim = Color(0x99000000),
             surfaceContainerHigh = glassHigh,
             surfaceContainerHighest = glassHigh,
             outline = if (isDark) Color(0x80FFFFFF) else Color(0x66000000),
