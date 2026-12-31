@@ -52,11 +52,7 @@ Switch themes any time in **Settings → Appearance → Player Theme**. Switchin
 
 > Requires Android 10 (API 29) or newer.
 
-## Built on LastWave
-
-Nexa Music is based on [**LastWave**](https://github.com/Clash-Projects/LastWave-native) by Clash-Projects — an excellent open-source YouTube Music client with smart playlists, synced lyrics and Last.fm scrobbling. Nexa adds the multi-design theme system, glass player designs, in-app update delivery and its own identity on top.
-
-Full credit to the LastWave team for the foundation. If you like the base client, star their repo too.
+<sub>Built on the open-source [LastWave](https://github.com/Clash-Projects/LastWave-native) client by Clash-Projects — full credit for the foundation.</sub>
 
 ## Disclaimer
 
