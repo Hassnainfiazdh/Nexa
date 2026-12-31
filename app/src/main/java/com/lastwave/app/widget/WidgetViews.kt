@@ -69,7 +69,7 @@ internal object WidgetViews {
         memoryArt: Bitmap? = null,
     ): RemoteViews {
         val resolved = resolve(context)
-        val themed = WidgetTheme.resolve(resolved.snapshot.artPath, memoryArt)
+        val themed = WidgetTheme.resolve(resolved.snapshot.artPath, memoryArt, context)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val sizeMap = mapOf(

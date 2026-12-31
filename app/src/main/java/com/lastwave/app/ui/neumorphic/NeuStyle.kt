@@ -195,7 +195,8 @@ fun neuColorScheme(
  */
 fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.material3.ColorScheme {
     val base = if (isDark) state.darkColorScheme else state.lightColorScheme
-    if (state.playerTheme == com.lastwave.app.data.local.PlayerTheme.TOTAL_GLASS) {
+    if (state.playerTheme == com.lastwave.app.data.local.PlayerTheme.TOTAL_GLASS || state.playerTheme == com.lastwave.app.data.local.PlayerTheme.MINTY_MINT) {
+        val minty = state.playerTheme == com.lastwave.app.data.local.PlayerTheme.MINTY_MINT
         // TOTAL GLASS takeover: every surface (home/library/lists/settings/
         // nav/mini-player) becomes clear glass over a deep gradient; turning
         // it off restores the previous theme exactly. White edge, clear
@@ -203,7 +204,7 @@ fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.mater
         val accent = if (state.mode == com.lastwave.app.data.local.AccentMode.MANUAL) {
             runCatching { Color(android.graphics.Color.parseColor(state.accentColorHex)) }.getOrNull()
         } else null
-        val acc = accent ?: if (isDark) NeuColors.Lime else base.primary
+        val acc = if (minty) Color(0xFF6DE7C1) else accent ?: if (isDark) NeuColors.Lime else base.primary
         NeuColors.applyMode(isDark, acc, amoled = false, legacyScheme = null)
         if (isDark) {
             NeuColors.BgTop = Color(0xFF14171F); NeuColors.BgBottom = Color(0xFF07090D)
@@ -216,14 +217,19 @@ fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.mater
             NeuColors.Shade = Color(0x33000000)
             NeuColors.TextPrimary = Color(0xFF14181F); NeuColors.TextSecondary = Color(0x99000000)
         }
-        val glassSurface = if (isDark) Color(0xE61A1E27) else Color(0x59FFFFFF)
+        if (minty) {
+            if (isDark) { NeuColors.BgTop = Color(0xFF0D6E5D); NeuColors.BgBottom = Color(0xFF04231E); NeuColors.Surface = Color(0xE60A2E28) }
+            else { NeuColors.BgTop = Color(0xFFE8FFF5); NeuColors.BgBottom = Color(0xFFB5F5DB); NeuColors.Surface = Color(0x66FFFFFF); NeuColors.TextPrimary = Color(0xFF06382F); NeuColors.TextSecondary = Color(0xB306382F) }
+        }
+        val glassSurface = if (minty) NeuColors.Surface else if (isDark) Color(0xE61A1E27) else Color(0x59FFFFFF)
         // Dialogs/sheets/menus use the surfaceContainer tiers: keep those
         // fully opaque solid glass so content behind never shows through
         // and text stays readable (update dialog was transparent).
-        val glassContainer = if (isDark) Color(0xFF1A1E27) else Color(0xFFF2F5FA)
-        val glassHigh = if (isDark) Color(0xFF222733) else Color(0xFFE8EEF7)
+        val glassContainer = if (minty) (if (isDark) Color(0xFF0A2E28) else Color(0xFFE8FFF5)) else if (isDark) Color(0xFF1A1E27) else Color(0xFFF2F5FA)
+        val glassHigh = if (minty) (if (isDark) Color(0xFF0D3B33) else Color(0xFFD9FBEA)) else if (isDark) Color(0xFF222733) else Color(0xFFE8EEF7)
         return base.copy(
             primary = acc,
+            onPrimary = if (minty) Color(0xFF04231E) else base.onPrimary,
             background = NeuColors.BgBottom,
             onBackground = NeuColors.TextPrimary,
             surface = glassSurface,

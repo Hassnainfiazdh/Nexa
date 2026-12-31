@@ -52,7 +52,7 @@ fun NeuMiniPlayer(
     val progress by progressState.collectAsStateWithLifecycle()
     val frac = if (progress.durationMs > 0) (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f) else 0f
     val pill = RoundedCornerShape(28.dp)
-    val clear = LocalPlayerTheme.current == PlayerTheme.CLEAR_GLASS || LocalPlayerTheme.current == PlayerTheme.TOTAL_GLASS
+    val clear = LocalPlayerTheme.current == PlayerTheme.CLEAR_GLASS || LocalPlayerTheme.current == PlayerTheme.TOTAL_GLASS || LocalPlayerTheme.current == PlayerTheme.MINTY_MINT
     val glass = clear || LocalLiquidGlass.current
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val palette = if (clear) {

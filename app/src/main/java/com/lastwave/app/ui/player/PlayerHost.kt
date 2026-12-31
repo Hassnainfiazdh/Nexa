@@ -500,7 +500,9 @@ fun PlayerHost(
         com.lastwave.app.ui.neumorphic.LocalPlayerTheme.current ==
         com.lastwave.app.data.local.PlayerTheme.CLEAR_GLASS ||
         com.lastwave.app.ui.neumorphic.LocalPlayerTheme.current ==
-        com.lastwave.app.data.local.PlayerTheme.TOTAL_GLASS) &&
+        com.lastwave.app.data.local.PlayerTheme.TOTAL_GLASS ||
+        com.lastwave.app.ui.neumorphic.LocalPlayerTheme.current ==
+        com.lastwave.app.data.local.PlayerTheme.MINTY_MINT) &&
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
         !webContentScreen
     val miniLiquidState = if (miniRealGlass) rememberLiquidState() else null

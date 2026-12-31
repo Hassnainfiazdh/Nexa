@@ -28,7 +28,8 @@ enum class AccentMode(val storageValue: String) {
 enum class PlayerTheme(val storageValue: String) {
     NEUMORPHIC("neumorphic"),
     CLEAR_GLASS("clear_glass"),
-    TOTAL_GLASS("total_glass");
+    TOTAL_GLASS("total_glass"),
+    MINTY_MINT("minty_mint");
 
     companion object {
         fun fromStorage(value: String?): PlayerTheme =

@@ -602,7 +602,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.player_theme",
                     title = "Player Theme",
-                    subtitle = "Neumorphic, Clear Glass, or Total Glass floating card",
+                    subtitle = "Neumorphic, Clear Glass, All Glass, or Minty Mint floating card",
                     keywords = listOf(
                         "clear glass", "total glass", "glass player", "ios 27", "ios glass", "player theme",
                         "neumorphic", "frosted player", "translucent player"

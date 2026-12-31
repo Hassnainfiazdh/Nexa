@@ -1366,7 +1366,7 @@ fun SettingsScreen(
                             15 -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                                 Text("Player Theme", style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Neumorphic, Clear Glass, or Total Glass floating card",
+                                    "Neumorphic, Clear Glass, All Glass, or Minty Mint floating card",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -1385,7 +1385,12 @@ fun SettingsScreen(
                                     FilterChip(
                                         selected = theme?.playerTheme == PlayerTheme.TOTAL_GLASS,
                                         onClick = { viewModel.setPlayerTheme(PlayerTheme.TOTAL_GLASS) },
-                                        label = { Text("Total Glass", maxLines = 1) },
+                                        label = { Text("All Glass", maxLines = 1) },
+                                    )
+                                    FilterChip(
+                                        selected = theme?.playerTheme == PlayerTheme.MINTY_MINT,
+                                        onClick = { viewModel.setPlayerTheme(PlayerTheme.MINTY_MINT) },
+                                        label = { Text("Minty Mint", maxLines = 1) },
                                     )
                                 }
                             }

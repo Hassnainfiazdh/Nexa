@@ -167,7 +167,7 @@ fun LastWaveTheme(
                 LocalDensity provides rememberFittedDensity(),
                 LocalFontFamilyResolver provides fontResolver,
                 LocalHapticFeedback provides appHaptics,
-                LocalLiquidGlass provides (themeState.liquidGlass && themeState.playerTheme != com.lastwave.app.data.local.PlayerTheme.TOTAL_GLASS),
+                LocalLiquidGlass provides (themeState.liquidGlass && themeState.playerTheme != com.lastwave.app.data.local.PlayerTheme.TOTAL_GLASS && themeState.playerTheme != com.lastwave.app.data.local.PlayerTheme.MINTY_MINT),
                 com.lastwave.app.ui.neumorphic.LocalPlayerTheme provides themeState.playerTheme,
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,

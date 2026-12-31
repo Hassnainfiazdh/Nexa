@@ -44,7 +44,7 @@ internal object ObsidianWidgetViews {
         memoryArt: Bitmap? = null,
     ): RemoteViews {
         val resolved = WidgetViews.resolve(context)
-        val themed = WidgetTheme.resolve(resolved.snapshot.artPath, memoryArt)
+        val themed = WidgetTheme.resolve(resolved.snapshot.artPath, memoryArt, context)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val sizeMap = mapOf(

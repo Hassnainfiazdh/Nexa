@@ -95,7 +95,7 @@ fun NeuNowPlaying(
 ) {
     var showList by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
-    val total = playerTheme == PlayerTheme.TOTAL_GLASS
+    val total = playerTheme == PlayerTheme.TOTAL_GLASS || playerTheme == PlayerTheme.MINTY_MINT
     val clear = playerTheme == PlayerTheme.CLEAR_GLASS || total
     val liquid = LocalLiquidGlass.current
     val glass = clear || liquid

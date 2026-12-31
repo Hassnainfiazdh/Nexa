@@ -48,7 +48,7 @@ internal object WidgetTheme {
 
     /** Resolves rounded art + colours for the current cover, using the cache when unchanged. */
     @Synchronized
-    fun resolve(artPath: String?, memoryArt: Bitmap?): Themed {
+    fun resolve(artPath: String?, memoryArt: Bitmap?, context: android.content.Context? = null): Themed {
         val memory = memoryArt?.takeIf { !it.isRecycled }
         val key = when {
             memory != null -> "m${System.identityHashCode(memory)}:${memory.width}x${memory.height}"
@@ -59,7 +59,10 @@ internal object WidgetTheme {
             }
             else -> return NONE
         }
-        if (key == cacheKey) return cacheValue
+        val minty = context?.let { ctx -> runCatching {
+            java.io.File(ctx.filesDir, "datastore").listFiles()?.any { it.readBytes().toString(Charsets.ISO_8859_1).contains("minty_mint") } == true
+        }.getOrDefault(false) } ?: false
+        if (key == cacheKey && !minty) return cacheValue
 
         val raw = memory ?: runCatching { BitmapFactory.decodeFile(artPath) }.getOrNull()
         if (raw == null) return NONE
@@ -72,7 +75,14 @@ internal object WidgetTheme {
             val colors = extractColors(scaled)
             val rounded = roundedCorners(scaled, 0.22f)
             if (scaled !== source && scaled !== rounded) scaled.recycle()
-            Themed(rounded, colors)
+            Themed(rounded, if (minty) Colors(
+                surface = ColorUtils.setAlphaComponent(Color.parseColor("#0A2E28"), 0xD9),
+                primary = Color.parseColor("#6DE7C1"),
+                onPrimary = Color.parseColor("#04231E"),
+                text = Color.WHITE,
+                subText = ColorUtils.setAlphaComponent(Color.WHITE, 0xCC),
+                track = ColorUtils.setAlphaComponent(Color.parseColor("#6DE7C1"), 0x55),
+            ) else colors)
         }.getOrDefault(NONE)
         if (sourceIsTemp && source !== value.art) runCatching { source.recycle() }
         cacheKey = key
