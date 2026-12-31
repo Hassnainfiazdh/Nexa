@@ -95,7 +95,8 @@ fun NeuNowPlaying(
 ) {
     var showList by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
-    val total = playerTheme == PlayerTheme.TOTAL_GLASS || playerTheme == PlayerTheme.MINTY_MINT
+    val minty = playerTheme == PlayerTheme.MINTY_MINT
+    val total = playerTheme == PlayerTheme.TOTAL_GLASS || minty
     val clear = playerTheme == PlayerTheme.CLEAR_GLASS || total
     val liquid = LocalLiquidGlass.current
     val glass = clear || liquid
@@ -143,7 +144,18 @@ fun NeuNowPlaying(
             // Neumorphic: a subtle non-black dark gradient (update15) so
             // Clear Glass OFF is not a pure-black screen; it is also the
             // glass source when Liquid Glass is on.
-            if (clear) {
+            if (minty) {
+                // Minty Mint is its own DESIGN: deep teal backdrop, not the
+                // artwork ambience All Glass/Clear Glass use.
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .then(if (glassState != null) Modifier.liquefiable(glassState) else Modifier),
+                ) {
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                        listOf(Color(0xFF0D6E5D), Color(0xFF07382F), Color(0xFF04231E)))) )
+                }
+            } else if (clear) {
                 Box(
                     Modifier
                         .matchParentSize()
@@ -190,7 +202,7 @@ fun NeuNowPlaying(
                             state, progressState, player,
                             onBack = onCollapse, onMenu = { showList = true },
                             isLiked = isLiked, onToggleLiked = onToggleLiked,
-                            onLyrics = { showLyrics = true },
+                            onLyrics = { showLyrics = true }, minty = minty,
                         )
                     } else if (!list) {
                         PlayingNowView(

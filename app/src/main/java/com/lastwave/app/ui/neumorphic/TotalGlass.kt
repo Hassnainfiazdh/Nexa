@@ -65,6 +65,7 @@ fun TotalGlassView(
     isLiked: Boolean,
     onToggleLiked: () -> Unit,
     onLyrics: () -> Unit,
+    minty: Boolean = false,
 ) {
     val palette = neuPalette()
     val track = state.current
@@ -76,6 +77,7 @@ fun TotalGlassView(
                 .fillMaxWidth()
                 .weight(1f)
                 .clearGlass(RoundedCornerShape(36.dp), forceDark = true, strong = true)
+                .then(if (minty) Modifier.border(1.5.dp, Color(0xFF6DE7C1).copy(alpha = 0.65f), RoundedCornerShape(36.dp)) else Modifier)
                 .padding(16.dp),
         ) {
             Column(Modifier.fillMaxSize()) {
@@ -121,7 +123,7 @@ fun TotalGlassView(
                 TotalGlassWaveform(
                     progressState = progressState,
                     seedKey = (track?.title.orEmpty() + "|" + track?.artist.orEmpty()),
-                    accent = palette.accent,
+                    accent = if (minty) Color(0xFF6DE7C1) else palette.accent, minty = minty,
                     onSeek = { player.seekTo(it) },
                 )
                 Spacer(Modifier.height(8.dp))
@@ -146,6 +148,7 @@ private fun TotalGlassWaveform(
     progressState: StateFlow<PlaybackProgressState>,
     seedKey: String,
     accent: Color,
+    minty: Boolean = false,
     onSeek: (Long) -> Unit,
 ) {
     val palette = neuPalette()
@@ -208,7 +211,7 @@ private fun TotalGlassWaveform(
                 val played = (i + 0.5f) / n <= fraction
                 val bh = size.height * h
                 drawRoundRect(
-                    color = if (played) accent else Color.White.copy(alpha = 0.85f),
+                    color = if (played) accent else if (minty) Color(0xFF6DE7C1).copy(alpha = 0.35f) else Color.White.copy(alpha = 0.85f),
                     topLeft = Offset(i * slot + (slot - barW) / 2f, (size.height - bh) / 2f),
                     size = Size(barW, bh),
                     cornerRadius = CornerRadius(barW / 2f, barW / 2f),

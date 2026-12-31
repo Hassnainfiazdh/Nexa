@@ -85,6 +85,8 @@ object NeuColors {
     val AccentSoft: Color get() = androidx.compose.ui.graphics.lerp(Accent, Surface, 0.72f)
     var TextPrimary by androidx.compose.runtime.mutableStateOf(Color(0xFF2F3D5C))
     var TextSecondary by androidx.compose.runtime.mutableStateOf(Color(0xFF55648A))
+    /** All Glass/Minty Mint: flat opaque app surfaces, no blurred shadows. */
+    var Flat by androidx.compose.runtime.mutableStateOf(false)
 }
 
 val NeuBackground: Brush
@@ -102,7 +104,11 @@ fun Modifier.neuRaised(
     shape: Shape,
     elevation: Dp = 10.dp,
     fill: Color = NeuColors.Surface,
-): Modifier = this.drawBehind {
+): Modifier = if (NeuColors.Flat) {
+    // Flat themes: plain opaque fill. BlurMaskFilter shadows per list card
+    // were the Home scroll lag (10-12fps); glass lives in the player only.
+    this.background(fill.copy(alpha = 1f), shape)
+} else this.drawBehind {
     val e = elevation.toPx()
     val outline = shape.createOutline(size, layoutDirection, this)
     val native = outline.toComposePath().asAndroidPath()
@@ -208,20 +214,21 @@ fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.mater
         NeuColors.applyMode(isDark, acc, amoled = false, legacyScheme = null)
         if (isDark) {
             NeuColors.BgTop = Color(0xFF14171F); NeuColors.BgBottom = Color(0xFF07090D)
-            NeuColors.Surface = Color(0xE61A1E27); NeuColors.Highlight = Color(0x2EFFFFFF)
-            NeuColors.Shade = Color(0x66000000)
+            NeuColors.Surface = Color(0xFF1A1E27); NeuColors.Highlight = NeuColors.Surface
+            NeuColors.Shade = NeuColors.Surface
             NeuColors.TextPrimary = Color.White; NeuColors.TextSecondary = Color(0xB3FFFFFF)
         } else {
             NeuColors.BgTop = Color(0xFFE8EEF7); NeuColors.BgBottom = Color(0xFFD6E0F0)
-            NeuColors.Surface = Color(0x59FFFFFF); NeuColors.Highlight = Color(0x99FFFFFF)
-            NeuColors.Shade = Color(0x33000000)
+            NeuColors.Surface = Color(0xFFF2F5FA); NeuColors.Highlight = NeuColors.Surface
+            NeuColors.Shade = NeuColors.Surface
             NeuColors.TextPrimary = Color(0xFF14181F); NeuColors.TextSecondary = Color(0x99000000)
         }
         if (minty) {
-            if (isDark) { NeuColors.BgTop = Color(0xFF0D6E5D); NeuColors.BgBottom = Color(0xFF04231E); NeuColors.Surface = Color(0xE60A2E28) }
-            else { NeuColors.BgTop = Color(0xFFE8FFF5); NeuColors.BgBottom = Color(0xFFB5F5DB); NeuColors.Surface = Color(0x66FFFFFF); NeuColors.TextPrimary = Color(0xFF06382F); NeuColors.TextSecondary = Color(0xB306382F) }
+            if (isDark) { NeuColors.BgTop = Color(0xFF0D6E5D); NeuColors.BgBottom = Color(0xFF04231E); NeuColors.Surface = Color(0xFF0A2E28); NeuColors.Highlight = NeuColors.Surface; NeuColors.Shade = NeuColors.Surface }
+            else { NeuColors.BgTop = Color(0xFFE8FFF5); NeuColors.BgBottom = Color(0xFFB5F5DB); NeuColors.Surface = Color(0xFFE8FFF5); NeuColors.Highlight = NeuColors.Surface; NeuColors.Shade = NeuColors.Surface; NeuColors.TextPrimary = Color(0xFF06382F); NeuColors.TextSecondary = Color(0xB306382F) }
         }
-        val glassSurface = if (minty) NeuColors.Surface else if (isDark) Color(0xE61A1E27) else Color(0x59FFFFFF)
+        NeuColors.Flat = true
+        val glassSurface = NeuColors.Surface
         // Dialogs/sheets/menus use the surfaceContainer tiers: keep those
         // fully opaque solid glass so content behind never shows through
         // and text stays readable (update dialog was transparent).
@@ -246,6 +253,7 @@ fun applyNexaTheme(state: ThemeUiState, isDark: Boolean): androidx.compose.mater
             outlineVariant = if (isDark) Color(0x40FFFFFF) else Color(0x33000000),
         )
     }
+    NeuColors.Flat = false
     return if (state.isLastWaveTheme) {
         // Update12: a manually picked accent preset/custom colour applies
         // even with Signature on (dark and light) — previously Signature
