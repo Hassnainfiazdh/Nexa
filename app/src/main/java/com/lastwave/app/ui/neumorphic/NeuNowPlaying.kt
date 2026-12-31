@@ -145,15 +145,23 @@ fun NeuNowPlaying(
             // Clear Glass OFF is not a pure-black screen; it is also the
             // glass source when Liquid Glass is on.
             if (minty) {
-                // Minty Mint is its own DESIGN: deep teal backdrop, not the
-                // artwork ambience All Glass/Clear Glass use.
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .then(if (glassState != null) Modifier.liquefiable(glassState) else Modifier),
-                ) {
+                // Minty Mint exact reference: full-screen dark teal
+                // gradient, mint glow at edges, NO floating card.
+                Box(Modifier.matchParentSize()) {
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                        listOf(Color(0xFF0D6E5D), Color(0xFF07382F), Color(0xFF04231E)))) )
+                        listOf(Color(0xFF0A3D34), Color(0xFF04231E), Color(0xFF07382F), Color(0xFF0D6E5D)))))
+                    Box(Modifier.fillMaxSize().background(Brush.radialGradient(
+                        listOf(Color(0xFF6DE7C1).copy(alpha = 0.28f), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 700f)))
+                    Box(Modifier.fillMaxSize().background(Brush.radialGradient(
+                        listOf(Color(0xFF6DE7C1).copy(alpha = 0.22f), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(1200f, 2400f), radius = 900f)))
+                    Box(Modifier.fillMaxSize().border(1.dp,
+                        Brush.verticalGradient(listOf(
+                            Color(0xFF6DE7C1).copy(alpha = 0.5f),
+                            Color(0xFF6DE7C1).copy(alpha = 0.08f),
+                            Color(0xFF6DE7C1).copy(alpha = 0.45f))),
+                        RoundedCornerShape(28.dp)))
                 }
             } else if (clear) {
                 Box(
@@ -197,12 +205,19 @@ fun NeuNowPlaying(
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "neu-view",
                 ) { list ->
-                    if (!list && total) {
+                    if (!list && minty) {
+                        MintyMintView(
+                            state, progressState, player,
+                            onBack = onCollapse, onMenu = { showList = true },
+                            isLiked = isLiked, onToggleLiked = onToggleLiked,
+                            onLyrics = { showLyrics = true },
+                        )
+                    } else if (!list && total) {
                         TotalGlassView(
                             state, progressState, player,
                             onBack = onCollapse, onMenu = { showList = true },
                             isLiked = isLiked, onToggleLiked = onToggleLiked,
-                            onLyrics = { showLyrics = true }, minty = minty,
+                            onLyrics = { showLyrics = true },
                         )
                     } else if (!list) {
                         PlayingNowView(
