@@ -64,6 +64,10 @@ fun MintyMintView(
 ) {
     val track = state.current
     val ctx = LocalContext.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Fit full reference layout on one screen: album scales with height.
+    val albumSize = minOf(maxWidth, maxHeight * 0.34f)
+    val compact = maxHeight < 760.dp
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             MintIcon(Icons.Filled.KeyboardArrowDown, "Collapse", 30.dp, onClick = onBack)
@@ -71,18 +75,18 @@ fun MintyMintView(
                 fontSize = 12.sp, letterSpacing = 2.sp, color = Mint.copy(alpha = 0.85f))
             MintIcon(Icons.Filled.MoreVert, "Queue", 26.dp, onClick = onMenu)
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
         val artShape = RoundedCornerShape(28.dp)
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(artShape)
+        Box(Modifier.size(albumSize).align(Alignment.CenterHorizontally).clip(artShape)
             .border(1.dp, Mint.copy(alpha = 0.45f), artShape)) {
             if (track != null) ArtworkImage(track.title, track.artist, track.artworkUrl,
                 Icons.Filled.MusicNote, Modifier.fillMaxSize())
             else Box(Modifier.fillMaxSize().background(MintDeep))
         }
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(track?.title ?: "Nothing playing", fontSize = 27.sp, lineHeight = 32.sp,
+                Text(track?.title ?: "Nothing playing", fontSize = 24.sp, lineHeight = 29.sp,
                     fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2,
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
@@ -96,15 +100,15 @@ fun MintyMintView(
                     "Like", tint = Mint, modifier = Modifier.size(30.dp))
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(8.dp))
         MintWaveform(progressState, track?.title.orEmpty() + "|" + track?.artist.orEmpty()) { player.seekTo(it) }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
             MintToggle(Icons.Filled.Shuffle, "Shuffle", state.shuffleEnabled) { player.toggleShuffle() }
             MintIcon(Icons.Filled.SkipPrevious, "Previous", 36.dp) { player.previous() }
             val haptics = LocalHapticFeedback.current
-            Box(Modifier.size(78.dp)
+            Box(Modifier.size(if (compact) 64.dp else 72.dp)
                 .shadow(24.dp, CircleShape, ambientColor = Mint, spotColor = Mint)
                 .clip(CircleShape)
                 .background(Brush.radialGradient(listOf(Color(0xFFB5F5DB), Mint, Color(0xFF2EC7A4))))
@@ -120,7 +124,7 @@ fun MintyMintView(
                 if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
                 "Repeat", state.repeatMode != Player.REPEAT_MODE_OFF) { player.cycleRepeatMode() }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.CenterHorizontally,
@@ -158,7 +162,7 @@ fun MintyMintView(
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
             .background(Color.White.copy(alpha = 0.08f))
             .border(1.dp, Mint.copy(alpha = 0.35f), RoundedCornerShape(50))
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Smartphone, null, tint = Mint, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -168,7 +172,8 @@ fun MintyMintView(
             }
             Icon(Icons.Filled.KeyboardArrowUp, null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
+    }
     }
 }
 
@@ -210,7 +215,7 @@ private fun MintWaveform(progressState: StateFlow<PlaybackProgressState>, seedKe
         }
     }
     Column(Modifier.fillMaxWidth()) {
-        Canvas(Modifier.fillMaxWidth().height(56.dp)
+        Canvas(Modifier.fillMaxWidth().height(46.dp)
             .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
             .pointerInput(dur) { detectTapGestures { o ->
                 val f = (o.x / widthPx).coerceIn(0f, 1f)
