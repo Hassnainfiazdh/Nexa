@@ -24,12 +24,12 @@ Home, library and settings stay flat and smooth so scrolling never lags. The des
 
 ## Themes
 
-| Minty Mint | All Glass | Neumorphic |
-|---|---|---|
-| ![Minty Mint player](docs/screenshots/minty-mint.jpg) | ![All Glass player](docs/screenshots/all-glass.jpg) | ![Neumorphic player](docs/screenshots/neumorphic.jpg) |
-| Full-screen dark teal gradient, mint glow, solid mint play button, glowing waveform | Floating clear-glass card over artwork, waveform seekbar, glass transport | Soft raised surfaces, classic seekbar, lime accent |
+| Minty Mint | All Glass | Neumorphic | Clear Glass |
+|---|---|---|---|
+| ![Minty Mint player](docs/screenshots/minty-mint.jpg) | ![All Glass player](docs/screenshots/all-glass.jpg) | ![Neumorphic player](docs/screenshots/neumorphic.jpg) | ![Clear Glass player](docs/screenshots/clear-glass.jpg) |
+| Mint player with Phone Speaker pill, glowing waveform | Floating card over artwork, waveform seekbar, glass transport | Black player, soft raised surfaces, lime accent | Transparent glass controls over blurred artwork |
 
-Also included: **Clear Glass** — transparent glass controls over blurred artwork.
+
 
 Switch themes any time in **Settings → Appearance → Player Theme**. Switching changes the player design instantly; your library, queue and playback stay untouched.
 
